@@ -200,7 +200,8 @@ class DownloadsOrganizer:
                     category=result.category,
                     duplicate=(
                         destination_path
-                        == self._get_category_directory(result.category) / result.source.name
+                        == self._get_category_directory(result.category)
+                        / result.source.name
                         and destination_path.exists()
                         and result.source.is_file()
                         and destination_path.is_file()

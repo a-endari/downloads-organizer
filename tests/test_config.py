@@ -8,7 +8,9 @@ from downloads_organizer.config import Config
 
 
 def test_packaged_config_template_is_available() -> None:
-    template = files("downloads_organizer").joinpath("templates").joinpath("config.toml")
+    template = (
+        files("downloads_organizer").joinpath("templates").joinpath("config.toml")
+    )
 
     assert template.is_file()
     assert "downloads_directory" in template.read_text(encoding="utf-8")

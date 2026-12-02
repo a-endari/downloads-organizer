@@ -103,7 +103,9 @@ def handle_stats(directory: Path) -> None:
         table.add_row(Text(folder, style="bold"), str(count), bar)
 
     console.print(table)
-    console.print("\n[dim]Preview changes with[/dim] [bold]dlo organize --dry-run[/bold]")
+    console.print(
+        "\n[dim]Preview changes with[/dim] [bold]dlo organize --dry-run[/bold]"
+    )
 
 
 def resolve_category(value: str, categories: dict[str, str]) -> str:
@@ -137,7 +139,9 @@ def handle_organize(
 
     if dry_run:
         move_results = organizer.plan_moves(only=only)
-        empty_directories = organizer.empty_category_directories(only=only) if clean_empty else []
+        empty_directories = (
+            organizer.empty_category_directories(only=only) if clean_empty else []
+        )
     else:
         move_results = organizer.organize(only=only)
         empty_directories = (
@@ -212,7 +216,9 @@ def handle_organize(
                 if actions.plain:
                     actions.append("\n")
 
-                source_name = truncate_filename(move.source.name, organizer.config.truncate_length)
+                source_name = truncate_filename(
+                    move.source.name, organizer.config.truncate_length
+                )
                 if move.duplicate:
                     status = "↷ SKIP DUPLICATE"
                     status_style = "yellow"
@@ -240,7 +246,9 @@ def handle_organize(
 
         for empty_directory in empty_directories:
             action = "REMOVE" if dry_run else "REMOVED"
-            console.print(f"[red]− {action} EMPTY[/red]  {empty_directory.relative_to(directory)}")
+            console.print(
+                f"[red]− {action} EMPTY[/red]  {empty_directory.relative_to(directory)}"
+            )
 
     if dry_run:
         console.print("[dim]Preview only · no files were changed[/dim]")
@@ -357,14 +365,18 @@ def _print_config(config: Config, config_path: Path) -> None:
         (f"Downloads directory: {config.downloads_directory}\n", ""),
         (f"Filename truncation: {config.truncate_length} characters", ""),
     )
-    console.print(Panel(general, title="General Settings", border_style="blue", expand=False))
+    console.print(
+        Panel(general, title="General Settings", border_style="blue", expand=False)
+    )
 
     categories = Table(box=box.SIMPLE_HEAVY, show_header=True, header_style="bold cyan")
     categories.add_column("Category")
     categories.add_column("Folder")
     for key, folder in sorted(config.categories.items()):
         categories.add_row(Text(key.replace("_", " ").title()), Text(folder))
-    console.print(Panel(categories, title="Categories", border_style="blue", expand=False))
+    console.print(
+        Panel(categories, title="Categories", border_style="blue", expand=False)
+    )
 
     for title, values in (
         ("Ignored Files", sorted(config.ignored_files)),
@@ -389,7 +401,9 @@ def _print_config(config: Config, config_path: Path) -> None:
         for source, category in sorted(mapping.items()):
             folder = _format_category_name(category, config.categories)
             rules.add_row(f"{title}:", Text(source), Text(f"→  {folder}"))
-    console.print(Panel(rules, title="Classification Rules", border_style="blue", expand=False))
+    console.print(
+        Panel(rules, title="Classification Rules", border_style="blue", expand=False)
+    )
 
 
 def run() -> int:
@@ -514,7 +528,9 @@ def run() -> int:
             "Only organize files from a single category.\n"
             "Use either the category key or folder name. "
             "Available categories: "
-            + ", ".join(f"{key} ({folder})" for key, folder in config.categories.items())
+            + ", ".join(
+                f"{key} ({folder})" for key, folder in config.categories.items()
+            )
         ),
     )
 

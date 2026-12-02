@@ -30,6 +30,9 @@ ae-dlo = "downloads_organizer.main:main"
 [project.urls]
 Homepage = "https://github.com/a-endari/downloads-organizer"
 
+[tool.ruff]
+target-version = "py313"
+
 [tool.semantic_release]
 version_toml = ["pyproject.toml:project.version"]
 commit_parser = "conventional"
