@@ -169,6 +169,39 @@ def test_duplicate_file_gets_renamed(tmp_path: Path) -> None:
     assert (documents / "report (1).pdf").exists()
 
 
+def test_identical_duplicate_file_is_removed_instead_of_renamed(tmp_path: Path) -> None:
+    source = tmp_path / "report.pdf"
+    source.write_bytes(b"same content")
+
+    documents = tmp_path / "Documents"
+    documents.mkdir()
+    existing = documents / "report.pdf"
+    existing.write_bytes(b"same content")
+
+    organizer = DownloadsOrganizer(tmp_path)
+    moves = organizer.organize()
+
+    assert not source.exists()
+    assert existing.read_bytes() == b"same content"
+    assert not (documents / "report (1).pdf").exists()
+    assert len(moves) == 1
+    assert moves[0].duplicate
+
+
+def test_different_duplicate_file_is_still_renamed(tmp_path: Path) -> None:
+    source = tmp_path / "report.pdf"
+    source.write_bytes(b"new")
+
+    documents = tmp_path / "Documents"
+    documents.mkdir()
+    (documents / "report.pdf").write_bytes(b"old")
+
+    organizer = DownloadsOrganizer(tmp_path)
+    organizer.organize()
+
+    assert (documents / "report (1).pdf").read_bytes() == b"new"
+
+
 def test_organize_multiple_files(tmp_path: Path) -> None:
     (tmp_path / "report.pdf").write_text("pdf")
     (tmp_path / "photo.jpg").write_text("jpg")

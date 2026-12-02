@@ -129,10 +129,17 @@ def handle_organize(
         return
 
     if move_results:
+        duplicate_count = sum(move.duplicate for move in move_results)
+        move_count = len(move_results) - duplicate_count
         verb = "Would move" if dry_run else "Moved"
-        count = len(move_results)
+        count = move_count
         noun = "file" if count == 1 else "files"
-        print(f"{verb} {count} {noun}.")
+        if count:
+            print(f"{verb} {count} {noun}.")
+        if duplicate_count:
+            duplicate_verb = "Would skip" if dry_run else "Skipped"
+            duplicate_noun = "duplicate" if duplicate_count == 1 else "duplicates"
+            print(f"{duplicate_verb} {duplicate_count} {duplicate_noun}.")
 
     if empty_directories:
         verb = "Would remove" if dry_run else "Removed"
@@ -144,6 +151,8 @@ def handle_organize(
         groups: dict[Path, list[Path]] = {}
 
         for move in move_results:
+            if move.duplicate:
+                continue
             destination_folder = move.destination.relative_to(directory).parent
             groups.setdefault(destination_folder, []).append(move.source)
 

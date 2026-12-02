@@ -49,6 +49,7 @@ class MoveResult:
     source: Path
     destination: Path
     category: str
+    duplicate: bool = False
 
 
 @dataclass(slots=True, frozen=True)

@@ -1,4 +1,5 @@
 import shutil
+import filecmp
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -137,6 +138,13 @@ class DownloadsOrganizer:
         if not candidate.exists():
             return candidate
 
+        # If both paths are files with identical bytes, retain the existing
+        # destination and mark the incoming copy as a duplicate.
+        if result.source.is_file() and candidate.is_file() and filecmp.cmp(
+            result.source, candidate, shallow=False
+        ):
+            return candidate
+
         stem = result.source.stem
         suffix = result.source.suffix
 
@@ -176,6 +184,14 @@ class DownloadsOrganizer:
                     source=result.source,
                     destination=destination_path,
                     category=result.category,
+                    duplicate=(
+                        destination_path == self._get_category_directory(result.category)
+                        / result.source.name
+                        and destination_path.exists()
+                        and result.source.is_file()
+                        and destination_path.is_file()
+                        and filecmp.cmp(result.source, destination_path, shallow=False)
+                    ),
                 )
             )
 
@@ -198,6 +214,9 @@ class DownloadsOrganizer:
         move_results = self.plan_moves(only=only)
 
         for move in move_results:
+            if move.duplicate:
+                move.source.unlink()
+                continue
             self._ensure_directory(move.destination.parent)
             shutil.move(
                 move.source,
