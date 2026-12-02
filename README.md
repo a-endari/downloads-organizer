@@ -9,7 +9,7 @@
 [![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey?style=for-the-badge)](#-quick-start)
 [![Privacy](https://img.shields.io/badge/Privacy-100%25%20Offline-success?style=for-the-badge)](#-privacy--philosophy)
 [![Stars](https://img.shields.io/github/stars/a-endari/downloads-organizer?style=for-the-badge)](https://github.com/a-endari/downloads-organizer/stargazers)
-[![TestPyPI](https://img.shields.io/badge/TestPyPI-v0.5.2-673AB7?style=for-the-badge&logo=pypi&logoColor=white)](https://test.pypi.org/project/downloads-organizer/)
+[![PyPI](https://img.shields.io/pypi/v/ae-dlo?style=for-the-badge&logo=pypi&logoColor=white)](https://pypi.org/project/ae-dlo/)
 [![CI](https://img.shields.io/github/actions/workflow/status/a-endari/downloads-organizer/ci.yml?style=for-the-badge&logo=github-actions&logoColor=white)](https://github.com/a-endari/downloads-organizer/actions)
 
 </div>
@@ -25,6 +25,7 @@
 - [Quick Start](#-quick-start)
 - [Configuration](#configuration)
 - [Privacy & Philosophy](#privacy--philosophy)
+- [Releases](#releases)
 - [License](#license)
 
 ---
@@ -78,7 +79,7 @@ By default, files are organized into these 9 categories (all customizable via co
 ### Option 1: **pipx** (Recommended — System-wide, isolated)
 
 ```bash
-pipx install downloads-organizer --index-url https://test.pypi.org/simple/
+pipx install ae-dlo
 ```
 
 > **Why pipx?** Installs in an isolated environment, makes `downloads-organizer` available globally, and avoids polluting your system Python. Best for CLI tools.
@@ -95,13 +96,13 @@ After installing pipx, restart your shell, then run the pipx install command abo
 
 ---
 
-### Option 2: **pip** (From TestPyPI)
+### Option 2: **pip**
 
 ```bash
-pip install downloads-organizer --index-url https://test.pypi.org/simple/ --no-deps
+pip install ae-dlo
 ```
 
-> This package has zero runtime dependencies. `--no-deps` avoids TestPyPI dependency resolution issues.
+The installed commands are `downloads-organizer`, `dlo`, and `ae-dlo`.
 
 ---
 
@@ -111,14 +112,6 @@ pip install downloads-organizer --index-url https://test.pypi.org/simple/ --no-d
 git clone https://github.com/a-endari/downloads-organizer.git
 cd downloads-organizer
 pip install -e .
-```
-
----
-
-### Option 4: **pip** (From PyPI — *Coming Soon*)
-
-```bash
-pip install downloads-organizer
 ```
 
 ---
@@ -141,6 +134,9 @@ downloads-organizer organize --only Code,Programs
 
 # 5. Get help
 downloads-organizer --help
+
+# 6. Check the installed version
+downloads-organizer --version
 ```
 
 ---
@@ -179,7 +175,26 @@ I built this for myself because every other tool either phoned home, required a 
 
 ---
 
+## Releases
+
+Pushes to `main` are checked before the release workflow reads commit messages
+since the latest release. It automatically updates the package version, creates
+a matching `v` tag, builds the package, publishes to TestPyPI, then publishes to
+PyPI if the TestPyPI step succeeds.
+
+Use Conventional Commit types to select the version bump:
+
+- `fix: ...` creates a patch release.
+- `feat: ...` creates a minor release.
+- Include `BREAKING CHANGE: ...` in the commit body to create a major release.
+- `docs:`, `chore:`, `test:`, and other supporting changes do not create a release.
+
+For example, `feat(cli): add a version command` indicates a new feature and
+triggers a minor version bump.
+
 ## License
+
+---
 
 MIT License — use it, fork it, modify it freely.
 
