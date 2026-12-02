@@ -45,10 +45,16 @@ _This demo terminal recording was created using [VHS](https://github.com/charmbr
 I built this because my own Downloads folder was a mess — hundreds of PDFs, screenshots, installers, and code files all mixed together. I wanted something that:
 
 - **Just works** — one command: `dlo organize`
-- **Stays out of my way** — runs in milliseconds, no background daemon, no UI
+- **Feels at home in the terminal** — clear summaries and previews, with no background daemon
 - **Respects my privacy** — zero network calls, zero telemetry, zero AI
 - **Handles macOS apps correctly** — treats `.app` bundles as single files
 - **Lets me customize** — simple TOML config when I want it, sensible defaults when I don't
+
+The terminal UI uses [Rich](https://github.com/Textualize/rich) for readable
+panels, tables, and status messages. This branch favors a small dependency
+footprint over a strict zero-dependency rule: Rich is the sole runtime
+presentation dependency, while file classification and file operations remain
+independent, local, and deterministic.
 
 No subscriptions, no cloud, no nonsense. Just a clean Downloads folder.
 
@@ -150,6 +156,10 @@ dlo --help
 dlo --version
 ```
 
+`dlo` presents summaries, previews, and configuration details as readable
+terminal panels and tables. The dry run lists each planned move before any file
+is changed.
+
 ---
 
 ## Configuration
@@ -185,6 +195,7 @@ folder = "My Documents"
 
 ## Privacy & Philosophy
 
+- **A small, deliberate dependency footprint** — Rich improves terminal readability; it does not make decisions about files or handle file operations.
 - **100% offline** — I make no network calls; filenames stay on the local machine.
 - **No AI** — Deterministic rules. `tax_return_2024.pdf` always goes to Documents. No hallucinations, no surprises.
 - **No telemetry** — No usage tracking, no analytics, no phone-home.

@@ -8,7 +8,7 @@ Welcome to the official manual for **Downloads Organizer**, a lightweight, high-
 
 Downloads Organizer is engineered around absolute reliability, transparency, and speed:
 
-- **Zero Dependencies:** Built exclusively on Python’s standard library (`shutil`, `pathlib`, `argparse`, `tomllib`, etc.), requiring no heavy third-party packages.
+- **Small, deliberate dependency footprint:** Rich formats terminal output. File classification and file operations use Python’s standard library (`shutil`, `pathlib`, `argparse`, `tomllib`, etc.); Rich does not make file decisions.
 - **Deterministic Rules:** Uses explicit rules (extensions, exact names, glob patterns, and regular expressions) rather than unpredictable heuristics.
 - **100% Offline & Private:** Zero network telemetry or cloud API dependencies; all file operations execute locally on your machine.
 - **Bundle-Aware:** Automatically treats system directory packages (such as macOS `.app`, `.bundle`, or `.framework`) as single files rather than treating them as folders to be unpacked or sorted internally.
@@ -62,7 +62,11 @@ Scans the target directory, evaluates rules, calculates destination paths, handl
 
 - `--dry-run`: Simulates the organization process, printing what _would_ happen without altering any files or folders.
 
-- `-v`, `--verbose`: Displays detailed, numbered logs of every file and removed directory being processed, grouped by destination folder and truncated cleanly if filenames exceed `truncate_length`.
+The stats command and organize preview show Rich panels and tables. A normal
+organize run shows a concise summary; use `--verbose` to include the per-file
+action table.
+
+- `-v`, `--verbose`: Displays a per-file action table for a completed run. Long filenames are shortened according to `truncate_length`.
 
 - `--only <category>`: Limits the operation or empty directory cleanup to a single specified category (accepts either the stable internal category key like `ebook` or the display folder name like `Ebooks`).
 
@@ -71,6 +75,9 @@ Scans the target directory, evaluates rules, calculates destination paths, handl
 #### `config [options]`
 
 Manages configuration file generation and editing.
+
+Configuration status, paths, and effective settings are displayed with the
+same terminal panels and tables.
 
 - `-I`, `--init`: Copies the default template configuration into your system's appropriate config directory.
 
@@ -123,7 +130,7 @@ When multiple matching rules conflict, the engine evaluates them in strict order
 
 ### Collision Handling
 
-If a destination file already exists with the same name, Downloads Organizer safely avoids overwriting it by appending an incremental numeric counter suffix (e.g., `document (1).pdf`, `document (2).pdf`).
+If a destination file already exists with the same name and identical contents, the incoming copy is skipped as a duplicate. If the contents differ, Downloads Organizer avoids overwriting the existing file by appending an incremental numeric suffix (e.g., `document (1).pdf`, `document (2).pdf`).
 
 ### Default Ignored Files & Directories
 

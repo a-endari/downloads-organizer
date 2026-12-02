@@ -3,6 +3,12 @@ import sys
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
+from rich import box
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
+
 from downloads_organizer.config import (
     Config,
     default_config_path,
@@ -53,36 +59,50 @@ def handle_stats(directory: Path) -> None:
     for result in results:
         category_counts[result.category] = category_counts.get(result.category, 0) + 1
 
-    print()
-    print("Downloads Organizer")
-    print("===================")
-    print()
-
-    print("Directory")
-    print(f"  {directory.expanduser().resolve()}")
-    print()
-
+    console = Console()
     count = len(results)
     noun = "file" if count == 1 else "files"
 
-    print("Summary")
-    print(f"  {count} {noun}")
-    print()
+    console.print(
+        Panel(
+            Text(str(directory.expanduser().resolve()), style="dim"),
+            title="[bold cyan]DLO[/bold cyan] [dim]·[/dim] [bold]Directory overview[/bold]",
+            subtitle=Text.assemble(
+                (f"{count} {noun}", "bold"),
+                (" · ", "dim"),
+                ("SAFE · LOCAL · DETERMINISTIC", "dim"),
+            ),
+            border_style="cyan",
+            expand=False,
+        )
+    )
 
     if not results:
-        print("Nothing to organize. Your Downloads folder is clean!")
+        console.print("[green]Nothing to organize. Your folder is clean![/green]")
         return
 
-    print("Files by category")
+    table = Table(
+        title="Files by category",
+        header_style="bold cyan",
+        box=box.SIMPLE_HEAVY,
+    )
+    table.add_column("Category")
+    table.add_column("Files", justify="right", style="bold")
+    table.add_column("Share")
 
     for category, count in sorted(category_counts.items()):
         folder = organizer.config.categories.get(category, category)
-        print(f"  {folder:<15} {count}")
+        share = count / len(results)
+        filled = max(1, round(share * 8))
+        bar = Text.assemble(
+            ("━" * filled, "cyan"),
+            ("─" * (8 - filled), "dim"),
+            (f"  {share:.0%}", "dim"),
+        )
+        table.add_row(Text(folder, style="bold"), str(count), bar)
 
-    print()
-    print("Next steps")
-    print("  Preview changes:   downloads-organizer organize --dry-run")
-    print("  More information:  downloads-organizer organize -h")
+    console.print(table)
+    console.print("\n[dim]Preview changes with[/dim] [bold]dlo organize --dry-run[/bold]")
 
 
 def resolve_category(value: str, categories: dict[str, str]) -> str:
@@ -112,12 +132,11 @@ def handle_organize(
     clean_empty: bool = False,
 ) -> None:
     organizer = get_organizer(directory)
+    console = Console()
 
     if dry_run:
         move_results = organizer.plan_moves(only=only)
-        empty_directories = (
-            organizer.empty_category_directories(only=only) if clean_empty else []
-        )
+        empty_directories = organizer.empty_category_directories(only=only) if clean_empty else []
     else:
         move_results = organizer.organize(only=only)
         empty_directories = (
@@ -125,57 +144,71 @@ def handle_organize(
         )
 
     if not move_results and not empty_directories:
-        print("No files or folders to organize.")
+        console.print(
+            Panel(
+                "No files or folders to organize.",
+                title="[bold green]All clear[/bold green]",
+                border_style="green",
+                expand=False,
+            )
+        )
         return
 
-    if move_results:
-        duplicate_count = sum(move.duplicate for move in move_results)
-        move_count = len(move_results) - duplicate_count
-        verb = "Would move" if dry_run else "Moved"
-        count = move_count
-        noun = "file" if count == 1 else "files"
-        if count:
-            print(f"{verb} {count} {noun}.")
-        if duplicate_count:
-            duplicate_verb = "Would skip" if dry_run else "Skipped"
-            duplicate_noun = "duplicate" if duplicate_count == 1 else "duplicates"
-            print(f"{duplicate_verb} {duplicate_count} {duplicate_noun}.")
-
+    duplicate_count = sum(move.duplicate for move in move_results)
+    move_count = len(move_results) - duplicate_count
+    title = "Organize preview" if dry_run else "Organization complete"
+    summary_parts = []
+    if move_count:
+        noun = "file" if move_count == 1 else "files"
+        verb = "to move" if dry_run else "moved"
+        summary_parts.append(f"{move_count} {noun} {verb}")
+    if duplicate_count:
+        noun = "duplicate" if duplicate_count == 1 else "duplicates"
+        verb = "to skip" if dry_run else "skipped"
+        summary_parts.append(f"{duplicate_count} {noun} {verb}")
     if empty_directories:
-        verb = "Would remove" if dry_run else "Removed"
         count = len(empty_directories)
-        noun = "directory" if count == 1 else "directories"
-        print(f"{verb} {count} {noun}.")
+        noun = "folder" if count == 1 else "folders"
+        verb = "to remove" if dry_run else "removed"
+        summary_parts.append(f"{count} empty {noun} {verb}")
 
-    if verbose:
-        groups: dict[Path, list[Path]] = {}
+    console.print(
+        Panel(
+            Text(str(directory.expanduser().resolve()), style="dim"),
+            title=f"[bold cyan]{title}[/bold cyan]",
+            subtitle=" · ".join(summary_parts),
+            border_style="cyan",
+            expand=False,
+        )
+    )
 
+    if dry_run or verbose:
+        table = Table(header_style="bold cyan", box=box.SIMPLE_HEAVY, show_lines=True)
+        table.add_column("Action", style="bold", no_wrap=True)
+        table.add_column("Source")
+        table.add_column("Destination")
         for move in move_results:
             if move.duplicate:
-                continue
-            destination_folder = move.destination.relative_to(directory).parent
-            groups.setdefault(destination_folder, []).append(move.source)
+                action, style = "↷ SKIP DUPLICATE", "yellow"
+            else:
+                action = "→ MOVE" if dry_run else "✓ MOVED"
+                style = "green"
+            table.add_row(
+                Text(action, style=style),
+                Text(truncate_filename(move.source.name, organizer.config.truncate_length)),
+                Text(str(move.destination.relative_to(directory))),
+            )
+        for empty_directory in empty_directories:
+            action = "− REMOVE EMPTY" if dry_run else "✓ REMOVED EMPTY"
+            table.add_row(
+                Text(action, style="red"),
+                Text(str(empty_directory.relative_to(directory))),
+                Text(""),
+            )
+        console.print(table)
 
-        no = 1
-        print("Details:\n")
-
-        if empty_directories:
-            print("Directories to be removed:" if dry_run else "Removed directories:")
-            for directory_path in empty_directories:
-                print(f" {no:04d} - {directory_path.relative_to(directory)}")
-                no += 1
-            print()
-
-        for destination_folder, sources in sorted(groups.items()):
-            print(f'Files going into "{destination_folder}" folder:')
-
-            for source in sources:
-                print(
-                    f" {no:04d} - {truncate_filename(source.name, organizer.config.truncate_length)}"
-                )
-                no += 1
-
-        print()
+    if dry_run:
+        console.print("[dim]Preview only · no files were changed[/dim]")
 
 
 def _insert_default_command(argv: list[str], commands: set[str]) -> list[str]:
@@ -191,15 +224,30 @@ def _insert_default_command(argv: list[str], commands: set[str]) -> list[str]:
 def handle_config(args: argparse.Namespace) -> None:
     """Handle configuration management commands."""
     config_path = default_config_path()
+    console = Console()
 
     if args.init:
         try:
             created_path = init_config()
         except FileExistsError as error:
-            print(error)
+            console.print(
+                Panel(
+                    Text(str(error)),
+                    title="[yellow]Already exists[/yellow]",
+                    border_style="yellow",
+                    expand=False,
+                )
+            )
             return
 
-        print(f"Created configuration file:\n  {created_path}")
+        console.print(
+            Panel(
+                Text(str(created_path)),
+                title="[bold green]Configuration created[/bold green]",
+                border_style="green",
+                expand=False,
+            )
+        )
         return
 
     if args.edit:
@@ -209,12 +257,19 @@ def handle_config(args: argparse.Namespace) -> None:
             except FileExistsError:
                 pass
 
-        print(f"Opening configuration:\n  {config_path}")
+        console.print(
+            Panel(
+                Text(str(config_path)),
+                title="[bold cyan]Opening configuration[/bold cyan]",
+                border_style="cyan",
+                expand=False,
+            )
+        )
         edit_config(config_path)
         return
 
     if args.path:
-        print(config_path)
+        console.print(Text(str(config_path)))
         return
 
     if args.show:
@@ -222,13 +277,14 @@ def handle_config(args: argparse.Namespace) -> None:
         _print_config(config, config_path)
         return
 
-    print(f"Configuration file:\n  {config_path}")
-
-
-def _print_section(title: str) -> None:
-    """Print a formatted section heading."""
-    print(title)
-    print("-" * len(title))
+    console.print(
+        Panel(
+            Text(str(config_path)),
+            title="[bold cyan]Configuration file[/bold cyan]",
+            border_style="cyan",
+            expand=False,
+        )
+    )
 
 
 def _format_category_name(key: str, categories: dict[str, str]) -> str:
@@ -236,92 +292,69 @@ def _format_category_name(key: str, categories: dict[str, str]) -> str:
     return categories.get(key, key.replace("_", " ").title())
 
 
-def _print_mapping(
-    mapping: dict[str, str],
-    categories: dict[str, str],
-) -> None:
-    """Print classification rules as source-to-destination mappings."""
-    if not mapping:
-        print("  None configured.")
-        return
-
-    width = max(len(source) for source in mapping)
-
-    for source, category in sorted(mapping.items()):
-        folder = _format_category_name(category, categories)
-        print(f"  {source:<{width}}  →  {folder}")
-
-
 def _print_config(config: Config, config_path: Path) -> None:
     """Print the effective configuration in a human-readable format."""
     config_path = config_path.expanduser()
     config_exists = config_path.exists()
+    console = Console()
+    source = (
+        "Built-in defaults + user overrides"
+        if config_exists
+        else "Built-in defaults (no config file found)"
+    )
+    console.print(
+        Panel(
+            Text.assemble(
+                ("Config file:        ", "dim"),
+                (str(config_path), ""),
+                ("\nConfig file exists: ", "dim"),
+                ("Yes" if config_exists else "No", "bold"),
+                ("\nConfiguration:     ", "dim"),
+                (source, ""),
+            ),
+            title="[bold cyan]Downloads Organizer - Effective Configuration[/bold cyan]",
+            border_style="cyan",
+            expand=False,
+        )
+    )
 
-    print()
-    title = "Downloads Organizer - Effective Configuration"
-    print(title)
-    print("=" * len(title))
-    print()
+    general = Text.assemble(
+        (f"Downloads directory: {config.downloads_directory}\n", ""),
+        (f"Filename truncation: {config.truncate_length} characters", ""),
+    )
+    console.print(Panel(general, title="General Settings", border_style="blue", expand=False))
 
-    _print_section("Configuration")
-    print(f"  Config file:        {config_path}")
-    print(f"  Config file exists: {'Yes' if config_exists else 'No'}")
-
-    if config_exists:
-        print("  Configuration:     Built-in defaults + user overrides")
-    else:
-        print("  Configuration:     Built-in defaults (no config file found)")
-
-    print()
-
-    _print_section("General Settings")
-    print(f"  Downloads directory: {config.downloads_directory}")
-    print(f"  Filename truncation: {config.truncate_length} characters")
-    print()
-
-    _print_section("Categories")
-
+    categories = Table(box=box.SIMPLE_HEAVY, show_header=True, header_style="bold cyan")
+    categories.add_column("Category")
+    categories.add_column("Folder")
     for key, folder in sorted(config.categories.items()):
-        label = key.replace("_", " ").title()
-        print(f"  {label:<18} →  {folder}")
+        categories.add_row(Text(key.replace("_", " ").title()), Text(folder))
+    console.print(Panel(categories, title="Categories", border_style="blue", expand=False))
 
-    print()
+    for title, values in (
+        ("Ignored Files", sorted(config.ignored_files)),
+        ("Ignored Directories", sorted(config.ignored_directories)),
+    ):
+        body = Text("\n".join(values) if values else "None configured.")
+        console.print(Panel(body, title=title, border_style="blue", expand=False))
 
-    _print_section("Ignored Files")
-
-    if config.ignored_files:
-        for filename in sorted(config.ignored_files):
-            print(f"  {filename}")
-    else:
-        print("  None configured.")
-
-    print()
-
-    _print_section("Ignored Directories")
-
-    if config.ignored_directories:
-        for directory in sorted(config.ignored_directories):
-            print(f"  {directory}")
-    else:
-        print("  None configured.")
-
-    print()
-
-    _print_section("Classification Rules")
-
-    rule_sections = (
+    rules = Table(box=box.SIMPLE_HEAVY, show_header=True, header_style="bold cyan")
+    rules.add_column("Rule type")
+    rules.add_column("Match")
+    rules.add_column("Destination")
+    for title, mapping in (
         ("File Extensions", config.rules.extensions),
         ("Exact Filenames", config.rules.filenames),
         ("Glob Patterns", config.rules.patterns),
         ("Regular Expressions", config.rules.regex),
-    )
-
-    for title, mapping in rule_sections:
-        print()
-        print(f"{title}:")
-        _print_mapping(mapping, config.categories)
-
-    print()
+    ):
+        if not mapping:
+            rules.add_row(f"{title}:", "None configured.", "")
+            continue
+        for source, category in sorted(mapping.items()):
+            folder = _format_category_name(category, config.categories)
+            rules.add_row(f"{title}:", Text(source), Text(f"→  {folder}"))
+    console.print(Panel(rules, title="Classification Rules", border_style="blue", expand=False))
 
 
 def run() -> int:
@@ -446,9 +479,7 @@ def run() -> int:
             "Only organize files from a single category.\n"
             "Use either the category key or folder name. "
             "Available categories: "
-            + ", ".join(
-                f"{key} ({folder})" for key, folder in config.categories.items()
-            )
+            + ", ".join(f"{key} ({folder})" for key, folder in config.categories.items())
         ),
     )
 
@@ -481,7 +512,14 @@ def run() -> int:
             handle_config(args)
 
     except (FileNotFoundError, NotADirectoryError) as error:
-        print(error)
+        Console(stderr=True).print(
+            Panel(
+                Text(str(error)),
+                title="[bold red]Error[/bold red]",
+                border_style="red",
+                expand=False,
+            )
+        )
         return 1
 
     return 0
