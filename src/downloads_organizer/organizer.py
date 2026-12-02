@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from .config import Config, load_config
-from .constants import DEFAULT_IGNORED_FILES
+from .constants import DEFAULT_IGNORED_FILES, DEFAULT_IGNORED_FILE_SUFFIXES
 from .models import Category, MoveResult, ScanResult
 from .rules import PACKAGE_EXTENSIONS, FileCategorizer
 
@@ -26,11 +26,20 @@ class DownloadsOrganizer:
         """Return True if the path is a filesystem package treated as a file."""
         return path.suffix.lower() in PACKAGE_EXTENSIONS
 
+    @staticmethod
+    def _is_incomplete_download(path: Path) -> bool:
+        """Return True for browser files that may still be downloading."""
+        name = path.name.casefold()
+        return name.endswith(DEFAULT_IGNORED_FILE_SUFFIXES)
+
     def _iter_folders(self) -> Iterator[Path]:
         """Yield directories that should be moved."""
         known_folder_names = set(self.config.categories.values())
 
         for item in self.source_directory.iterdir():
+            if self._is_incomplete_download(item):
+                continue
+
             if not item.is_dir():
                 continue
 
@@ -49,6 +58,9 @@ class DownloadsOrganizer:
         """Yield files from the source directory."""
 
         for item in self.source_directory.iterdir():
+            if self._is_incomplete_download(item):
+                continue
+
             if item.is_dir() and not self._is_package(item):
                 continue
 

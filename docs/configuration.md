@@ -148,6 +148,11 @@ directories = [
 
 > **Note:** Built-in ignored files (`.DS_Store`, `desktop.ini`, `Thumbs.db`, `.localized`) are always ignored. You don't need to list them.
 
+Files and packages ending in `.crdownload`, `.download`, `.opdownload`, or
+`.part` are also ignored automatically. Browsers and download managers use
+these suffixes for downloads that may still be in progress or resumable, so
+the organizer leaves them in place. Matching is case-insensitive.
+
 ---
 
 ### Rules

@@ -58,6 +58,8 @@ folder = "Other Folders"
 
 # Files and directories listed here are never organized.
 # Built-in ignored files are always included.
+# In-progress browser downloads ending in .crdownload, .download,
+# .opdownload, or .part are also ignored automatically.
 # These settings ADD to the built-in ignore list.
 
 [ignore]
