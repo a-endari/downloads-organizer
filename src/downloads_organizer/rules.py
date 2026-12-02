@@ -173,13 +173,11 @@ class FileCategorizer:
         self.rules = RulesConfig() if rules is None else rules
 
         self.extensions = self.DEFAULT_RULES | {
-            extension.lower(): category
-            for extension, category in self.rules.extensions.items()
+            extension.lower(): category for extension, category in self.rules.extensions.items()
         }
 
         self._compiled_regex: list[tuple[re.Pattern[str], str]] = [
-            (re.compile(pattern), category)
-            for pattern, category in self.rules.regex.items()
+            (re.compile(pattern), category) for pattern, category in self.rules.regex.items()
         ]
 
     def get_category(self, file_path: Path) -> str:
