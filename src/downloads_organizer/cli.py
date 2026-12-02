@@ -17,6 +17,7 @@ from downloads_organizer.config import (
     load_config,
 )
 
+from .models import MoveResult
 from .organizer import DownloadsOrganizer
 
 
@@ -66,7 +67,7 @@ def handle_stats(directory: Path) -> None:
     console.print(
         Panel(
             Text(str(directory.expanduser().resolve()), style="dim"),
-            title="[bold cyan]DLO[/bold cyan] [dim]·[/dim] [bold]Directory overview[/bold]",
+            title="[bold cyan]DLO[/bold cyan] [dim]·[/dim] [bold]STATS[/bold]",
             subtitle=Text.assemble(
                 (f"{count} {noun}", "bold"),
                 (" · ", "dim"),
@@ -156,7 +157,11 @@ def handle_organize(
 
     duplicate_count = sum(move.duplicate for move in move_results)
     move_count = len(move_results) - duplicate_count
-    title = "Organize preview" if dry_run else "Organization complete"
+    title = (
+        "[bold yellow]DRY RUN[/bold yellow] [dim]· NO CHANGES WILL BE MADE[/dim]"
+        if dry_run
+        else "[bold green]ORGANIZE[/bold green] [dim]· COMPLETE[/dim]"
+    )
     summary_parts = []
     if move_count:
         noun = "file" if move_count == 1 else "files"
@@ -175,7 +180,7 @@ def handle_organize(
     console.print(
         Panel(
             Text(str(directory.expanduser().resolve()), style="dim"),
-            title=f"[bold cyan]{title}[/bold cyan]",
+            title=title,
             subtitle=" · ".join(summary_parts),
             border_style="cyan",
             expand=False,
@@ -183,29 +188,59 @@ def handle_organize(
     )
 
     if dry_run or verbose:
-        table = Table(header_style="bold cyan", box=box.SIMPLE_HEAVY, show_lines=True)
-        table.add_column("Action", style="bold", no_wrap=True)
-        table.add_column("Source")
-        table.add_column("Destination")
+        grouped_moves: dict[Path, list[MoveResult]] = {}
         for move in move_results:
-            if move.duplicate:
-                action, style = "↷ SKIP DUPLICATE", "yellow"
-            else:
-                action = "→ MOVE" if dry_run else "✓ MOVED"
-                style = "green"
-            table.add_row(
-                Text(action, style=style),
-                Text(truncate_filename(move.source.name, organizer.config.truncate_length)),
-                Text(str(move.destination.relative_to(directory))),
-            )
+            folder = move.destination.parent.relative_to(directory)
+            grouped_moves.setdefault(folder, []).append(move)
+
+        table = Table(
+            title="Files by destination",
+            header_style="bold cyan",
+            box=box.SIMPLE,
+        )
+        table.add_column("Destination folder", no_wrap=True)
+        table.add_column("Actions")
+        group_colors = ("cyan", "blue", "magenta", "green", "yellow")
+
+        for index, (folder, moves) in enumerate(sorted(grouped_moves.items())):
+            group_color = group_colors[index % len(group_colors)]
+            folder_label = Text(str(folder), style=f"bold {group_color}")
+            folder_label.append(f"  ({len(moves)})", style="dim")
+            actions = Text()
+
+            for move in moves:
+                if actions.plain:
+                    actions.append("\n")
+
+                source_name = truncate_filename(move.source.name, organizer.config.truncate_length)
+                if move.duplicate:
+                    status = "↷ SKIP DUPLICATE"
+                    status_style = "yellow"
+                elif dry_run:
+                    status = "→ MOVE"
+                    status_style = "green"
+                else:
+                    status = "✓ MOVED"
+                    status_style = "green"
+
+                actions.append(status, style=f"bold {status_style}")
+                actions.append("  ")
+                actions.append(source_name, style=group_color)
+                if move.destination.name != move.source.name:
+                    destination_name = truncate_filename(
+                        move.destination.name, organizer.config.truncate_length
+                    )
+                    actions.append(" → ", style="dim")
+                    actions.append(destination_name, style=group_color)
+
+            table.add_row(folder_label, actions)
+
+        if grouped_moves:
+            console.print(table)
+
         for empty_directory in empty_directories:
-            action = "− REMOVE EMPTY" if dry_run else "✓ REMOVED EMPTY"
-            table.add_row(
-                Text(action, style="red"),
-                Text(str(empty_directory.relative_to(directory))),
-                Text(""),
-            )
-        console.print(table)
+            action = "REMOVE" if dry_run else "REMOVED"
+            console.print(f"[red]− {action} EMPTY[/red]  {empty_directory.relative_to(directory)}")
 
     if dry_run:
         console.print("[dim]Preview only · no files were changed[/dim]")
@@ -462,14 +497,14 @@ def run() -> int:
     organize_parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Show what would be moved without moving files.",
+        help="Preview every action without changing files or folders.",
     )
 
     organize_parser.add_argument(
         "-v",
         "--verbose",
         action="store_true",
-        help="Show verbose output.",
+        help="Show per-file results after organizing (not with --dry-run).",
     )
 
     organize_parser.add_argument(
@@ -492,6 +527,12 @@ def run() -> int:
             handle_stats(args.directory)
 
         elif args.command == "organize":
+            if args.dry_run and args.verbose:
+                parser.error(
+                    "--verbose is only for an actual organize run; "
+                    "--dry-run already shows every planned action."
+                )
+
             only: str | None = None
 
             if args.only is not None:

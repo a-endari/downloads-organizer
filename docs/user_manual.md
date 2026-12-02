@@ -60,13 +60,15 @@ Scans the target directory, evaluates rules, calculates destination paths, handl
 
 **Available Flags & Options:**
 
-- `--dry-run`: Simulates the organization process, printing what _would_ happen without altering any files or folders.
+- `--dry-run`: Shows a full action table under a clear **DRY RUN — NO CHANGES WILL BE MADE** header. It never alters files or folders and is always detailed, so do not combine it with `--verbose`.
 
 The stats command and organize preview show Rich panels and tables. A normal
 organize run shows a concise summary; use `--verbose` to include the per-file
-action table.
+actions grouped by destination folder. Files going to the same folder share a
+color, with status markers for moves and duplicate skips. `--verbose` applies
+only to actual organize runs.
 
-- `-v`, `--verbose`: Displays a per-file action table for a completed run. Long filenames are shortened according to `truncate_length`.
+- `-v`, `--verbose`: Displays a compact, destination-grouped list of completed actions. Long filenames are shortened according to `truncate_length`.
 
 - `--only <category>`: Limits the operation or empty directory cleanup to a single specified category (accepts either the stable internal category key like `ebook` or the display folder name like `Ebooks`).
 

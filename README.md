@@ -157,8 +157,9 @@ dlo --version
 ```
 
 `dlo` presents summaries, previews, and configuration details as readable
-terminal panels and tables. The dry run lists each planned move before any file
-is changed.
+terminal panels and tables. The dry run is labeled clearly and always lists
+every planned action before any file is changed. `--verbose` is for completed
+organize runs and cannot be combined with `--dry-run`.
 
 ---
 
