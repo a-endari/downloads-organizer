@@ -2,7 +2,7 @@
 
 # 📂 Downloads Organizer
 
-> **A lightweight, privacy-first Downloads folder organizer written in Python.**
+> **My lightweight, privacy-first file organizer for any folder.**
 
 [![Python](https://img.shields.io/badge/Python-3.13+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
@@ -44,7 +44,7 @@ _This demo terminal recording was created using [VHS](https://github.com/charmbr
 
 I built this because my own Downloads folder was a mess — hundreds of PDFs, screenshots, installers, and code files all mixed together. I wanted something that:
 
-- **Just works** — one command: `downloads-organizer organize`
+- **Just works** — one command: `dlo organize`
 - **Stays out of my way** — runs in milliseconds, no background daemon, no UI
 - **Respects my privacy** — zero network calls, zero telemetry, zero AI
 - **Handles macOS apps correctly** — treats `.app` bundles as single files
@@ -56,57 +56,62 @@ No subscriptions, no cloud, no nonsense. Just a clean Downloads folder.
 
 ## What Gets Sorted
 
-By default, files are organized into these 9 categories (all customizable via config):
+I included these 9 default categories and made them customizable through the config:
 
-| Category | Default Folder | Common Extensions |
-| -------- | -------------- | ----------------- |
-| 📄 Documents | `Documents` | `.pdf`, `.doc`, `.docx`, `.xlsx`, `.pptx`, `.txt`, `.md`, `.csv` |
-| 🖼️ Pictures | `Pictures` | `.jpg`, `.png`, `.webp`, `.gif`, `.heic`, `.avif`, `.svg` |
-| 🎵 Audio | `Audio` | `.mp3`, `.wav`, `.flac`, `.aac`, `.m4a`, `.ogg` |
-| 🎬 Video | `Video` | `.mp4`, `.mkv`, `.mov`, `.webm`, `.avi`, `.m4v` |
-| 💻 Code | `Code` | `.py`, `.js`, `.ts`, `.html`, `.css`, `.json`, `.toml`, `.cpp`, `.rs` |
-| ⚙️ Programs | `Programs` | `.exe`, `.dmg`, `.pkg`, `.deb`, `.app`, `.msi`, `.apk` |
-| 📦 Compressed | `Compressed` | `.zip`, `.tar`, `.gz`, `.7z`, `.rar`, `.bz2`, `.iso` |
-| 📚 Ebooks | `Ebooks` | `.epub`, `.mobi`, `.azw`, `.azw3`, `.fb2` |
-| 📁 Other | `Other Files` / `Other Folders` | Everything else |
+| Category      | Default Folder                  | Common Extensions                                                     |
+| ------------- | ------------------------------- | --------------------------------------------------------------------- |
+| 📄 Documents  | `Documents`                     | `.pdf`, `.doc`, `.docx`, `.xlsx`, `.pptx`, `.txt`, `.md`, `.csv`      |
+| 🖼️ Pictures   | `Pictures`                      | `.jpg`, `.png`, `.webp`, `.gif`, `.heic`, `.avif`, `.svg`             |
+| 🎵 Audio      | `Audio`                         | `.mp3`, `.wav`, `.flac`, `.aac`, `.m4a`, `.ogg`                       |
+| 🎬 Video      | `Video`                         | `.mp4`, `.mkv`, `.mov`, `.webm`, `.avi`, `.m4v`                       |
+| 💻 Code       | `Code`                          | `.py`, `.js`, `.ts`, `.html`, `.css`, `.json`, `.toml`, `.cpp`, `.rs` |
+| ⚙️ Programs   | `Programs`                      | `.exe`, `.dmg`, `.pkg`, `.deb`, `.app`, `.msi`, `.apk`                |
+| 📦 Compressed | `Compressed`                    | `.zip`, `.tar`, `.gz`, `.7z`, `.rar`, `.bz2`, `.iso`                  |
+| 📚 Ebooks     | `Ebooks`                        | `.epub`, `.mobi`, `.azw`, `.azw3`, `.fb2`                             |
+| 📁 Other      | `Other Files` / `Other Folders` | Everything else                                                       |
 
-> 💡 **Customizable:** Change folder names, add categories, or override rules in your config file. See [Configuration](#configuration).
+> 💡 **Customizable:** I made folder names, categories, and classification rules configurable. See [Configuration](#configuration).
 
 ---
 
 ## 🚀 Installation
 
-### Option 1: **pipx** (Recommended — System-wide, isolated)
+I recommend [pipx](https://pipx.pypa.io/) because it installs the app in an
+isolated environment. Copy and paste the block for the operating system in use.
+
+### macOS
 
 ```bash
+brew install pipx
+pipx ensurepath
 pipx install ae-dlo
 ```
 
-> **Why pipx?** Installs in an isolated environment, makes `downloads-organizer` available globally, and avoids polluting your system Python. Best for CLI tools.
-
-#### Installing pipx
-
-| Platform | Command |
-| -------- | ------- |
-| **macOS** | `brew install pipx && pipx ensurepath` |
-| **Linux** | `sudo apt install pipx && pipx ensurepath` (or your distro's equivalent) |
-| **Windows** | `pip install pipx && pipx ensurepath` (requires Python + PATH) |
-
-After installing pipx, restart your shell, then run the pipx install command above.
-
----
-
-### Option 2: **pip**
+### Linux (Ubuntu or Debian)
 
 ```bash
-pip install ae-dlo
+sudo apt update
+sudo apt install -y pipx
+pipx ensurepath
+pipx install ae-dlo
 ```
 
-The installed commands are `downloads-organizer`, `dlo`, and `ae-dlo`.
+For other Linux distributions, install `pipx` with the distribution's package
+manager, then run `pipx ensurepath` and `pipx install ae-dlo`.
 
----
+### Windows (PowerShell)
 
-### Option 3: **From Source** (Development)
+```powershell
+py -m pip install --user pipx
+py -m pipx ensurepath
+py -m pipx install ae-dlo
+```
+
+The `ae-dlo` package installs three command names: `dlo`, `downloads-organizer`,
+and `ae-dlo`. I use `dlo` below because it is the shortest. After
+`pipx ensurepath`, restart the terminal if `dlo` is not recognized.
+
+### Install from source (Development)
 
 ```bash
 git clone https://github.com/a-endari/downloads-organizer.git
@@ -118,39 +123,54 @@ pip install -e .
 
 ## 📖 Quick Start
 
+> **I built `dlo` to organize any folder**, not only the Downloads folder. Add a
+> folder path after `dlo organize` to organize that location. With no path, the
+> command uses `downloads_directory` from the config (default: `~/Downloads`).
+> You can change that setting so plain `dlo organize` targets a different folder.
+
 ```bash
-# 1. See what's in your Downloads
-downloads-organizer
+# Show a summary of the configured folder
+dlo
 
-# 2. Preview changes (dry run)
-downloads-organizer organize --dry-run
+# Preview organization of the configured folder
+dlo organize --dry-run
 
-# 3. Run the organization
-downloads-organizer organize
+# Organize the configured folder
+dlo organize
 
-# 4. Organize specific categories only
-downloads-organizer organize --only Documents
-downloads-organizer organize --only Code,Programs
+# Organize a different folder (quote paths that contain spaces)
+dlo organize "~/Desktop/Incoming Files"
 
-# 5. Get help
-downloads-organizer --help
+# Organize specific categories only
+dlo organize --only Documents
+dlo organize --only Code,Programs
 
-# 6. Check the installed version
-downloads-organizer --version
+# Get help and check the installed version
+dlo --help
+dlo --version
 ```
 
 ---
 
 ## Configuration
 
-Customize folder names, add ignore rules, or create your own categories via a TOML config file.
+You can customize folder names, add ignore rules, or create categories in a TOML config file.
 
 **Config file locations:**
+
 - **macOS/Linux:** `~/.config/downloads-organizer/config.toml`
 - **Windows:** `%APPDATA%\downloads-organizer\config.toml`
 
+Open the config with `dlo config --edit`, then set the default directory under
+`[general]`:
+
 **Quick example:**
+
 ```toml
+[general]
+# This is the default target for `dlo organize` when no path is given.
+downloads_directory = "~/Work/Incoming"
+
 [ignore]
 files = [".DS_Store", "desktop.ini", ".gitkeep"]
 directories = ["In_Progress", "Keep_Here"]
@@ -165,46 +185,27 @@ folder = "My Documents"
 
 ## Privacy & Philosophy
 
-- **100% offline** — No network calls, ever. Your filenames never leave your machine.
+- **100% offline** — I make no network calls; filenames stay on the local machine.
 - **No AI** — Deterministic rules. `tax_return_2024.pdf` always goes to Documents. No hallucinations, no surprises.
 - **No telemetry** — No usage tracking, no analytics, no phone-home.
 - **Safe by default** — Always preview with `--dry-run` first.
-- **Open source** — Read the code, audit the logic, fork it.
+- **Open source** — I make the code available to read, audit, and fork.
 
-I built this for myself because every other tool either phoned home, required a subscription, or tried to be "smart" with AI. This does one thing well.
+I built this for myself because every other tool either phoned home, required a subscription, or tried to be "smart" with AI. My tool does one thing well.
 
 ---
-
-## Releases
-
-Pushes to `main` are checked before the release workflow reads commit messages
-since the latest release. It automatically updates the package version, creates
-a matching `v` tag, builds the package, publishes to TestPyPI, then publishes to
-PyPI if the TestPyPI step succeeds.
-
-Use Conventional Commit types to select the version bump:
-
-- `fix: ...` creates a patch release.
-- `feat: ...` creates a minor release.
-- Include `BREAKING CHANGE: ...` in the commit body to create a major release.
-- `docs:`, `chore:`, `test:`, and other supporting changes do not create a release.
-
-For example, `feat(cli): add a version command` indicates a new feature and
-triggers a minor version bump.
 
 ## License
 
 ---
 
-MIT License — use it, fork it, modify it freely.
-
-See [LICENSE](LICENSE) for details.
+I release this project under the MIT License. See [LICENSE](LICENSE) for details.
 
 ---
 
 <div align="center">
 
-### Made with 💙 by [a-endari](https://github.com/a-endari)
+### Created by me, [Abbas Endari](https://github.com/a-endari)
 
 [⭐ Star on GitHub](https://github.com/a-endari/downloads-organizer) • [🐛 Report Issue](https://github.com/a-endari/downloads-organizer/issues) • [💬 Start Discussion](https://github.com/a-endari/downloads-organizer/discussions)
 
