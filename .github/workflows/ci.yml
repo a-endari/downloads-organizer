@@ -104,7 +104,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.ref_name }}
+
+      - name: Pin checkout to the triggering commit
+        run: git reset --hard ${{ github.sha }}
 
       - name: Calculate version and create release tag
         id: semantic
