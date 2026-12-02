@@ -1,10 +1,10 @@
-import shutil
 import filecmp
+import shutil
 from collections.abc import Iterator
 from pathlib import Path
 
 from .config import Config, load_config
-from .constants import DEFAULT_IGNORED_FILES, DEFAULT_IGNORED_FILE_SUFFIXES
+from .constants import DEFAULT_IGNORED_FILE_SUFFIXES, DEFAULT_IGNORED_FILES
 from .models import Category, MoveResult, ScanResult
 from .rules import PACKAGE_EXTENSIONS, FileCategorizer
 
@@ -152,8 +152,10 @@ class DownloadsOrganizer:
 
         # If both paths are files with identical bytes, retain the existing
         # destination and mark the incoming copy as a duplicate.
-        if result.source.is_file() and candidate.is_file() and filecmp.cmp(
-            result.source, candidate, shallow=False
+        if (
+            result.source.is_file()
+            and candidate.is_file()
+            and filecmp.cmp(result.source, candidate, shallow=False)
         ):
             return candidate
 
@@ -197,8 +199,8 @@ class DownloadsOrganizer:
                     destination=destination_path,
                     category=result.category,
                     duplicate=(
-                        destination_path == self._get_category_directory(result.category)
-                        / result.source.name
+                        destination_path
+                        == self._get_category_directory(result.category) / result.source.name
                         and destination_path.exists()
                         and result.source.is_file()
                         and destination_path.is_file()
