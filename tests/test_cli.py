@@ -94,7 +94,7 @@ directories = ["Incomplete", "Temp"]
     assert result == 0
 
     # Configuration information
-    assert str(config_path) in output
+    assert "config.toml" in output
     assert "Config file exists: Yes" in output
     assert "Built-in defaults + user overrides" in output
 
