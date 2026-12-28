@@ -302,7 +302,9 @@ def _print_schedule_status(status) -> None:
     if status.command:
         body.append_text(Text.assemble(("\nCommand:  ", "dim"), (status.command, "")))
     if status.details:
-        body.append_text(Text.assemble(("\nDetails:  ", "dim"), (status.details, "dim")))
+        body.append_text(
+            Text.assemble(("\nDetails:  ", "dim"), (status.details, "dim"))
+        )
 
     console.print(
         Panel(
@@ -641,7 +643,6 @@ def run() -> int:
             )
         ),
     )
-
 
     schedule_parser = subparser.add_parser(
         "schedule",

@@ -79,6 +79,17 @@ def _shell_join(parts: list[str]) -> str:
     return " ".join(shlex_quote(p) for p in parts)
 
 
+def _windows_join(parts: list[str]) -> str:
+    """Quote argv for schtasks' Windows command-line value."""
+    quoted = []
+    for part in parts:
+        if not part or re.search(r'[\s"]', part):
+            quoted.append('"' + part.replace('"', '\\"') + '"')
+        else:
+            quoted.append(part)
+    return " ".join(quoted)
+
+
 def shlex_quote(s: str) -> str:
     """Minimal POSIX shell quoting (stdlib shlex.quote equivalent)."""
     if not s:
@@ -594,7 +605,7 @@ def _cron_status() -> ScheduleStatus:
 def _windows_enable(spec: ScheduleSpec) -> ScheduleStatus:
     argv = _organize_argv(spec)
     # schtasks expects the executable and arguments separately for /TR.
-    tr = _shell_join(argv)
+    tr = _windows_join(argv)
 
     # Remove any previous definition first.
     subprocess.run(
