@@ -8,6 +8,7 @@ from downloads_organizer.schedule import (
     ScheduleSpec,
     _organize_argv,
     _shell_join,
+    _windows_join,
     detect_backend,
     shlex_quote,
 )
@@ -48,13 +49,23 @@ def test_organize_argv_includes_directory_and_clean_empty() -> None:
 
 def test_shell_join_quotes_paths_with_spaces() -> None:
     joined = _shell_join(["dlo", "organize", "/tmp/My Downloads"])
-    assert "'/tmp/My Downloads'" in joined or joined.endswith("/tmp/My Downloads") is False
+    assert (
+        "'/tmp/My Downloads'" in joined or joined.endswith("/tmp/My Downloads") is False
+    )
     assert "My Downloads" in joined
 
 
 def test_shlex_quote_simple_tokens_unquoted() -> None:
     assert shlex_quote("dlo") == "dlo"
     assert shlex_quote("09:00") == "09:00"
+
+
+def test_windows_join_quotes_installed_paths_with_spaces() -> None:
+    joined = _windows_join(
+        [r"C:\Program Files\DLO\dlo.exe", "organize", r"C:\My Downloads"]
+    )
+    assert '"C:\\Program Files\\DLO\\dlo.exe"' in joined
+    assert '"C:\\My Downloads"' in joined
 
 
 def test_detect_backend_returns_known_name() -> None:
