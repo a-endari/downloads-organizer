@@ -85,6 +85,24 @@ same terminal panels and tables.
 
 - `-e`, `--edit`: Automatically locates or initializes your `config.toml` and opens it in your preferred editor (`EDITOR` environment variable, falling back to `nvim`, `vim`, `nano`, `code`, or `notepad`).
 
+#### `schedule enable|status|show|disable`
+
+Installs an operating-system scheduler entry that runs `organize` without a
+background daemon. The command uses a macOS LaunchAgent, a Linux systemd user
+timer (with cron fallback), or Windows Task Scheduler. The installed command
+uses the active package's console script, so schedules continue to work after
+installation from PyPI.
+
+```bash
+downloads-organizer schedule enable --daily 09:00
+downloads-organizer schedule enable --on-login --directory ~/Downloads
+downloads-organizer schedule status
+downloads-organizer schedule disable
+```
+
+Use `--clean-empty` with `enable` to remove empty category directories after a
+scheduled organize run. Daily times use 24-hour `HH:MM` notation.
+
 ---
 
 ## 4. Default Categories & File Classification

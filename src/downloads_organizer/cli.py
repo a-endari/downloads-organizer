@@ -19,6 +19,10 @@ from downloads_organizer.config import (
 
 from .models import MoveResult
 from .organizer import DownloadsOrganizer
+from .schedule import ScheduleSpec
+from .schedule import disable as schedule_disable
+from .schedule import enable as schedule_enable
+from .schedule import status as schedule_status
 
 
 def get_organizer(directory: Path) -> DownloadsOrganizer:
@@ -262,6 +266,112 @@ def _insert_default_command(argv: list[str], commands: set[str]) -> list[str]:
         return argv
 
     return ["stats", *argv]
+
+
+def _print_schedule_status(status) -> None:
+    """Render the current schedule status with Rich panels."""
+    console = Console()
+    if not status.installed:
+        console.print(
+            Panel(
+                Text.assemble(
+                    ("Backend: ", "dim"),
+                    (status.backend, "bold"),
+                    ("\n", ""),
+                    (status.details or "No schedule installed.", ""),
+                ),
+                title="[bold yellow]Schedule · inactive[/bold yellow]",
+                border_style="yellow",
+                expand=False,
+            )
+        )
+        console.print(
+            "\n[dim]Enable with[/dim] [bold]dlo schedule enable --daily 09:00[/bold]"
+            " [dim]or[/dim] [bold]dlo schedule enable --on-login[/bold]"
+        )
+        return
+
+    body = Text.assemble(
+        ("Backend:  ", "dim"),
+        (status.backend, "bold"),
+        ("\nMode:     ", "dim"),
+        (status.mode or "unknown", "bold"),
+    )
+    if status.time:
+        body.append_text(Text.assemble(("\nTime:     ", "dim"), (status.time, "bold")))
+    if status.command:
+        body.append_text(Text.assemble(("\nCommand:  ", "dim"), (status.command, "")))
+    if status.details:
+        body.append_text(
+            Text.assemble(("\nDetails:  ", "dim"), (status.details, "dim"))
+        )
+
+    console.print(
+        Panel(
+            body,
+            title="[bold green]Schedule · active[/bold green]",
+            border_style="green",
+            expand=False,
+        )
+    )
+
+
+def handle_schedule(args: argparse.Namespace) -> None:
+    """Install, inspect, or remove the OS-level organize schedule."""
+    console = Console()
+    action = args.schedule_action
+
+    try:
+        if action == "enable":
+            if args.daily and args.on_login:
+                raise ValueError("Use either --daily HH:MM or --on-login, not both.")
+            if not args.daily and not args.on_login:
+                raise ValueError(
+                    "Specify when to run: --daily HH:MM (e.g. --daily 09:00) "
+                    "or --on-login."
+                )
+
+            directory = Path(args.directory).expanduser() if args.directory else None
+            if args.daily:
+                spec = ScheduleSpec(
+                    mode="daily",
+                    time=args.daily,
+                    directory=directory,
+                    clean_empty=args.clean_empty,
+                )
+            else:
+                spec = ScheduleSpec(
+                    mode="on_login",
+                    directory=directory,
+                    clean_empty=args.clean_empty,
+                )
+
+            result = schedule_enable(spec)
+            _print_schedule_status(result)
+            console.print("\n[green]Schedule installed.[/green]")
+
+        elif action == "disable":
+            result = schedule_disable()
+            _print_schedule_status(result)
+            console.print("\n[green]Schedule removed.[/green]")
+
+        elif action in {"status", "show"}:
+            result = schedule_status()
+            _print_schedule_status(result)
+
+        else:
+            raise ValueError(f"Unknown schedule action: {action}")
+
+    except (ValueError, RuntimeError, OSError) as error:
+        console.print(
+            Panel(
+                Text(str(error)),
+                title="[bold red]Schedule error[/bold red]",
+                border_style="red",
+                expand=False,
+            )
+        )
+        raise SystemExit(1) from error
 
 
 def handle_config(args: argparse.Namespace) -> None:
@@ -534,6 +644,58 @@ def run() -> int:
         ),
     )
 
+    schedule_parser = subparser.add_parser(
+        "schedule",
+        help="Manage automatic organize runs via the OS scheduler.",
+        description=(
+            "Install or remove a system schedule that runs `dlo organize` for you.\n"
+            "Uses launchd on macOS, systemd user timers or cron on Linux, and\n"
+            "Task Scheduler on Windows. No background daemon is started by dlo itself."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Examples:\n"
+            "  dlo schedule enable --daily 09:00\n"
+            "  dlo schedule enable --on-login\n"
+            "  dlo schedule enable --daily 18:30 --directory ~/Downloads --clean-empty\n"
+            "  dlo schedule status\n"
+            "  dlo schedule show\n"
+            "  dlo schedule disable\n"
+        ),
+    )
+    schedule_sub = schedule_parser.add_subparsers(dest="schedule_action", required=True)
+
+    schedule_enable_parser = schedule_sub.add_parser(
+        "enable",
+        help="Install or update the organize schedule.",
+    )
+    schedule_enable_mode = schedule_enable_parser.add_mutually_exclusive_group()
+    schedule_enable_mode.add_argument(
+        "--daily",
+        metavar="HH:MM",
+        help="Run once every day at this 24-hour time (e.g. 09:00).",
+    )
+    schedule_enable_mode.add_argument(
+        "--on-login",
+        action="store_true",
+        help="Run shortly after you log in.",
+    )
+    schedule_enable_parser.add_argument(
+        "--directory",
+        type=Path,
+        default=None,
+        help="Directory to organize (defaults to downloads_directory from config).",
+    )
+    schedule_enable_parser.add_argument(
+        "--clean-empty",
+        action="store_true",
+        help="Also remove empty category folders after each scheduled run.",
+    )
+
+    schedule_sub.add_parser("disable", help="Remove the installed schedule.")
+    schedule_sub.add_parser("status", help="Show whether a schedule is installed.")
+    schedule_sub.add_parser("show", help="Show schedule details (same as status).")
+
     commands = set(subparser.choices)
     argv = _insert_default_command(sys.argv[1:], commands)
     args = parser.parse_args(argv)
@@ -567,6 +729,9 @@ def run() -> int:
 
         elif args.command == "config":
             handle_config(args)
+
+        elif args.command == "schedule":
+            handle_schedule(args)
 
     except (FileNotFoundError, NotADirectoryError) as error:
         Console(stderr=True).print(

@@ -87,3 +87,11 @@ directories = []
 
 [rules.regex]
 # "^IMG_[0-9]{4,6}\.jpg$" = "pictures"
+
+# Optional schedule preferences (managed by `dlo schedule`).
+# [schedule]
+# enabled = false
+# mode = "daily"          # "daily" | "on_login"
+# time = "09:00"          # HH:MM for daily mode
+# directory = "~/Downloads"
+# clean_empty = false

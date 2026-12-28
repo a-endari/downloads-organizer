@@ -163,6 +163,35 @@ organize runs and cannot be combined with `--dry-run`.
 
 ---
 
+## Scheduling
+
+`dlo` does not run a background daemon. Instead, `dlo schedule` installs a job
+in the OS scheduler so organize can run automatically:
+
+| Platform | Backend used |
+| -------- | ------------ |
+| macOS | `launchd` LaunchAgent |
+| Linux | systemd user timer (preferred) or `cron` |
+| Windows | Task Scheduler (`schtasks`) |
+
+```bash
+# Run every day at 09:00
+dlo schedule enable --daily 09:00
+
+# Run shortly after login
+dlo schedule enable --on-login
+
+# Optional: target a specific folder and clean empty category dirs
+dlo schedule enable --daily 18:30 --directory ~/Downloads --clean-empty
+
+# Inspect or remove the job
+dlo schedule status
+dlo schedule show
+dlo schedule disable
+```
+
+---
+
 ## Configuration
 
 You can customize folder names, add ignore rules, or create categories in a TOML config file.
