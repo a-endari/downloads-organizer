@@ -40,13 +40,30 @@ Sleep 700ms
 
 Type "source .venv/bin/activate"
 Enter 1
-Sleep 1s
 
+
+# ─────────────────────────────────────────────
+# Clear History
+# ─────────────────────────────────────────────
+Type "unset HISTFILE"
+Enter 1
+Type "history -p"
+Enter 1
+Type "fc -p"
+Enter 1
 Type "clear"
 Enter 1
-Sleep 500ms
+# ─────────────────────────────────────────────
+# SUMMARY
+# ─────────────────────────────────────────────
 
+Type "downloads-organizer --help"
+Enter 1
+ScrollUp@100ms 8
 Show
+Sleep 2s
+ScrollDown@100ms 8
+Sleep 1s
 
 # ─────────────────────────────────────────────
 # BEFORE
@@ -65,19 +82,6 @@ Sleep 1s
 ScrollDown@100ms 8
 Sleep 3s
 
-# ─────────────────────────────────────────────
-# SUMMARY
-# ─────────────────────────────────────────────
-
-Type "downloads-organizer --help"
-Enter 1
-Sleep 2s
-
-# Show the beginning of the long result, then scroll through it
-ScrollUp@100ms 8
-Sleep 1s
-ScrollDown@100ms 8
-Sleep 3s
 
 # ─────────────────────────────────────────────
 # DRY RUN
