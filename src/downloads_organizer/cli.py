@@ -1,4 +1,5 @@
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -87,7 +88,7 @@ def truncate_filename(name: str, max_length: int = 45) -> str:
     return f"{name[:left_length]}...{name[-right_length - len(suffix) : -len(suffix)]}{suffix}"
 
 
-def handle_stats(directory: Path) -> None:
+def handle_stats(directory: Path, *, json_output: bool = False) -> None:
     """Display a summary of files in the selected directory."""
     organizer = get_organizer(directory)
     results = organizer.scan()
@@ -96,6 +97,19 @@ def handle_stats(directory: Path) -> None:
 
     for result in results:
         category_counts[result.category] = category_counts.get(result.category, 0) + 1
+
+    if json_output:
+        print(
+            json.dumps(
+                {
+                    "directory": str(directory.expanduser().resolve()),
+                    "files": len(results),
+                    "categories": category_counts,
+                },
+                sort_keys=True,
+            )
+        )
+        return
 
     console = Console()
     icons = _nerd_font_icons()
@@ -152,7 +166,7 @@ def handle_stats(directory: Path) -> None:
 
     console.print(table)
     console.print(
-        "\n[dim]Preview changes with[/dim] [bold]dlo organize --dry-run[/bold]"
+        "\n[dim]Preview changes with[/dim] [bold]dlo organize --preview[/bold]"
     )
     if ai_status.available:
         console.print(
@@ -200,6 +214,7 @@ def handle_organize(
     clean_empty: bool = False,
     ai: bool = False,
     ai_all: bool = False,
+    json_output: bool = False,
 ) -> None:
     organizer = get_organizer(directory)
     console = Console()
@@ -211,7 +226,7 @@ def handle_organize(
         if not ai_status.available:
             reason = ai_status.reason or "Apple Intelligence is unavailable"
             raise AppleIntelligenceError(reason)
-    elif ai_status.available:
+    elif ai_status.available and not json_output:
         console.print(
             "[cyan]Offline AI available:[/cyan] use [bold]dlo organize --ai[/bold] "
             "for local AI suggestions."
@@ -231,7 +246,7 @@ def handle_organize(
             removed = organizer.clean_empty_category_directories(only=only)
         return moves, removed
 
-    if ai:
+    if ai and console.is_terminal:
         with Progress(
             SpinnerColumn(),
             TextColumn("[progress.description]{task.description}"),
@@ -265,8 +280,10 @@ def handle_organize(
         )
         return
 
-    for move in move_results:
-        if move.ai_error:
+    if not json_output:
+        for move in move_results:
+            if not move.ai_error:
+                continue
             console.print(
                 f"[yellow]AI skipped {move.source.name}:[/yellow] "
                 f"{move.ai_error}; using existing rules."
@@ -298,6 +315,29 @@ def handle_organize(
         summary_parts.append(f"{count} empty {noun} {verb}")
     if ai:
         summary_parts.append(f"AI analyzed {ai_used}, fallback {ai_fallbacks}")
+
+    if json_output:
+        print(
+            json.dumps(
+                {
+                    "directory": str(directory.expanduser().resolve()),
+                    "dry_run": dry_run,
+                    "moves": [
+                        {
+                            "source": str(move.source),
+                            "destination": str(move.destination),
+                            "duplicate": move.duplicate,
+                            "confidence": move.confidence,
+                            "ai_error": move.ai_error,
+                        }
+                        for move in move_results
+                    ],
+                    "empty_directories": [str(path) for path in empty_directories],
+                },
+                sort_keys=True,
+            )
+        )
+        return
 
     console.print(
         Panel(
@@ -653,29 +693,35 @@ def run() -> int:
     config = load_config()
     ai_available = check_apple_intelligence().available
     icons = _nerd_font_icons()
+    command_name = Path(sys.argv[0]).name or "dlo"
+    if command_name == "__main__.py":
+        command_name = "dlo"
     parser = argparse.ArgumentParser(
-        prog="downloads-organizer",
+        prog=command_name,
         description=(
-            f"{icons['folder']} Safely organize and manage any folder.\n\n"
-            f"{icons['compass']} An optional directory path at the end of `organize` or `stats` "
-            "selects the folder to use. Otherwise, `downloads_directory` from "
-            "config.toml is used (default: your Downloads folder)."
+            f"{icons['folder']} Organize files safely, locally, and predictably.\n\n"
+            f"{icons['compass']} Use `stats` to inspect a folder, `organize` to plan or apply "
+            "changes, and `config` to change defaults.\n"
+            "An optional directory at the end of `stats` or `organize` overrides the "
+            "configured default folder."
         ),
         epilog=(
-            f"{icons['spark']} Examples:\n"
-            f"  downloads-organizer                         # {icons['folder']} configured default\n"
-            f"  downloads-organizer stats ~/Desktop/Incoming # {icons['chart']} inspect any folder\n"
-            "  downloads-organizer organize --dry-run ~/Desktop/Incoming\n"
-            "  downloads-organizer organize --verbose /path/to/any-folder\n"
-            + (f"  downloads-organizer ai status               # {icons['brain']} check local AI\n" if ai_available else "")
-            + f"  downloads-organizer config -e               # {icons['gear']} edit settings\n"
+            f"{icons['spark']} Quick start:\n"
+            f"  {command_name} stats ~/Desktop/Incoming       # inspect; changes nothing\n"
+            f"  {command_name} organize --preview ~/Desktop/Incoming\n"
+            f"  {command_name} organize ~/Desktop/Incoming    # apply the rules\n"
+            + (f"  {command_name} ai status                     # check offline AI\n" if ai_available else "")
+            + f"  {command_name} config -e                       # edit defaults\n"
             "\n"
-            f"{icons['gear']} Set the default folder in config.toml through `dlo config -e`:\n"
-            "  [general]\n"
-            "  downloads_directory = \"~/Downloads\"\n"
+            f"{icons['gear']} Default folder:\n"
+            "  Set `downloads_directory` with `dlo config -e`; otherwise your Downloads\n"
+            "  folder is used. Every command accepts an optional folder path.\n"
             "\n"
-            f"{icons['shield']} Normal organization is local and rule-based.\n"
-            + ("   AI is optional and runs offline on supported Apple Intelligence Macs." if ai_available else "   AI options are hidden until a supported local provider is available.")
+            f"{icons['shield']} Safety:\n"
+            "  `--preview` never changes files. Normal organization is local and rule-based.\n"
+            + ("  AI is optional, private, and runs offline on supported Apple Intelligence Macs." if ai_available else "  AI help is shown only when a supported local provider is available.")
+            + "\n\n"
+            "Run `<command> --help` for command-specific options."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -739,6 +785,11 @@ def run() -> int:
             "which defaults to your Downloads folder.)"
         ),
     )
+    stat_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Write machine-readable JSON instead of formatted output.",
+    )
 
     if ai_available:
         ai_parser = subparser.add_parser(
@@ -755,7 +806,7 @@ def run() -> int:
             f"{icons['folder']} Organize files and folders in any directory according to your "
             "configured rules. The optional directory path may appear at the "
             "end of the command and overrides the configured default.\n\n"
-            f"{icons['test']} Use --dry-run to preview changes without modifying anything."
+            f"{icons['test']} Use --preview to preview changes without modifying anything."
         ),
     )
 
@@ -769,6 +820,11 @@ def run() -> int:
             "which defaults to your Downloads folder.)"
         ),
     )
+    organize_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Write machine-readable JSON instead of formatted output.",
+    )
 
     organize_parser.add_argument(
         "--clean-empty",
@@ -777,9 +833,11 @@ def run() -> int:
     )
 
     organize_parser.add_argument(
+        "--preview",
         "--dry-run",
+        dest="preview",
         action="store_true",
-        help="Preview every action without changing files or folders.",
+        help="Preview every action without changing files or folders (--dry-run is an alias).",
     )
 
     organize_parser.add_argument(
@@ -889,22 +947,26 @@ def run() -> int:
     schedule_sub.add_parser("show", help="Show schedule details (same as status).")
 
     commands = set(subparser.choices)
-    argv = _insert_default_command(sys.argv[1:], commands)
+    raw_argv = sys.argv[1:]
+    if not raw_argv:
+        parser.print_help()
+        return 0
+    argv = _insert_default_command(raw_argv, commands)
     args = parser.parse_args(argv)
 
     try:
         if args.command == "stats":
-            handle_stats(args.directory)
+            handle_stats(args.directory, json_output=args.json)
 
         elif args.command == "ai":
             if args.ai_action == "status":
                 handle_ai_status()
 
         elif args.command == "organize":
-            if args.dry_run and args.verbose:
+            if args.preview and args.verbose:
                 parser.error(
                     "--verbose is only for an actual organize run; "
-                    "--dry-run already shows every planned action."
+                "--preview already shows every planned action."
                 )
 
             only: str | None = None
@@ -917,12 +979,13 @@ def run() -> int:
 
             handle_organize(
                 args.directory,
-                dry_run=args.dry_run,
+                dry_run=args.preview,
                 verbose=args.verbose,
                 only=only,
                 clean_empty=args.clean_empty,
                 ai=args.ai or args.ai_all,
                 ai_all=args.ai_all,
+                json_output=args.json,
             )
 
         elif args.command == "config":
