@@ -612,14 +612,22 @@ def run() -> int:
     config = load_config()
     parser = argparse.ArgumentParser(
         prog="downloads-organizer",
-        description="Safely organize and manage any Downloads folder.",
+        description=(
+            "Safely organize and manage any folder. An optional directory path "
+            "at the end of `organize` or `stats` selects the folder to use; "
+            "otherwise downloads_directory from config.toml is used."
+        ),
         epilog=(
             "Examples:\n"
-            "  downloads-organizer\n"
-            "  downloads-organizer stats\n"
-            "  downloads-organizer organize --dry-run\n"
-            "  downloads-organizer organize --verbose\n"
+            "  downloads-organizer                         # configured default folder\n"
+            "  downloads-organizer stats ~/Desktop/Incoming\n"
+            "  downloads-organizer organize --dry-run ~/Desktop/Incoming\n"
+            "  downloads-organizer organize --verbose /path/to/any-folder\n"
             "  downloads-organizer config --edit\n"
+            "\n"
+            "Set the default folder in config.toml with:\n"
+            "  [general]\n"
+            "  downloads_directory = \"~/Downloads\""
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -678,7 +686,9 @@ def run() -> int:
         nargs="?",
         type=Path,
         default=config.downloads_directory,
-        help="Directory to analyze (defaults to your Downloads folder.)",
+        help=(
+            "Directory to analyze (defaults to downloads_directory from config.toml.)"
+        ),
     )
 
     ai_parser = subparser.add_parser(
@@ -692,8 +702,9 @@ def run() -> int:
         "organize",
         help="Organize files into category folders.",
         description=(
-            "Organize files and folders in a Downloads directory "
-            "according to your configured rules.\n\n"
+            "Organize files and folders in any directory according to your "
+            "configured rules. The optional directory path may appear at the "
+            "end of the command and overrides the configured default.\n\n"
             "Use --dry-run to preview changes without modifying anything."
         ),
     )
@@ -703,7 +714,9 @@ def run() -> int:
         nargs="?",
         type=Path,
         default=config.downloads_directory,
-        help="Directory to organize (defaults to your Downloads folder.)",
+        help=(
+            "Directory to organize (defaults to downloads_directory from config.toml.)"
+        ),
     )
 
     organize_parser.add_argument(
