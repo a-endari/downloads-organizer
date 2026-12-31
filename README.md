@@ -46,6 +46,7 @@ _This demo terminal recording was created using [VHS](https://github.com/charmbr
 I built this because my own Downloads folder was a mess — hundreds of PDFs, screenshots, installers, and code files all mixed together. I wanted something that:
 
 - **Just works** — one command: `dlo organize`
+- **Works anywhere** — organize Downloads, Desktop, project folders, or any path you provide
 - **Feels at home in the terminal** — clear summaries and previews, with no background daemon
   - **Respects my privacy** — zero network calls, zero telemetry, and optional local AI only
 - **Handles macOS apps correctly** — treats `.app` bundles as single files
@@ -57,7 +58,8 @@ footprint over a strict zero-dependency rule: Rich is the sole runtime
 presentation dependency, while file classification and file operations remain
 independent, local, and deterministic.
 
-No subscriptions, no cloud, no nonsense. Just a clean Downloads folder.
+No subscriptions, no cloud, no telemetry, and no hidden background service.
+Just a clean folder under your control.
 
 ---
 
@@ -162,6 +164,23 @@ terminal panels and tables. The dry run is labeled clearly and always lists
 every planned action before any file is changed. `--verbose` is for completed
 organize runs and cannot be combined with `--dry-run`.
 
+### Organize Any Folder
+
+DLO is not restricted to Downloads. An optional directory path at the end of
+`stats` or `organize` overrides the configured default:
+
+```bash
+dlo organize --dry-run ~/Desktop/Incoming
+dlo organize --dry-run "/Users/me/Work/Files To Sort"
+```
+
+When no path is supplied, DLO uses `downloads_directory` from your config:
+
+```toml
+[general]
+downloads_directory = "~/Downloads"
+```
+
 ---
 
 ## Scheduling
@@ -191,7 +210,21 @@ dlo schedule show
 dlo schedule disable
 ```
 
-## 🧠 Optional Offline AI
+## 🔒 Privacy-First, Offline-Only Design
+
+DLO is designed to keep your files and decisions on your device:
+
+- no telemetry;
+- no cloud uploads;
+- no remote classification API;
+- no API keys or subscriptions;
+- no background daemon;
+- no network requirement for normal organization.
+
+The standard organizer is deterministic and rule-based. It moves files only
+according to your local configuration.
+
+## 🧠 Optional Apple Offline AI
 
 On supported Apple Intelligence Macs, DLO can use Apple’s on-device Foundation
 Model to improve ambiguous categorization and suggest meaningful filenames.
@@ -203,6 +236,8 @@ The feature is:
   local Swift helper; no cloud API is contacted.
 - **Free:** there is no API key, subscription, usage meter, or third-party model
   service.
+- **Private:** only local filenames, metadata, and optional extracted text are
+  provided to the on-device model. Nothing is sent to DLO or a remote service.
 - **Safe by design:** existing rules remain the fallback, dry-run is available,
   file extensions are protected, collisions do not overwrite files, and low-
   confidence or invalid suggestions are skipped.
@@ -237,7 +272,8 @@ dlo schedule enable --daily 09:00 --ai
 
 Apple Foundation Models are not available on Windows or Linux. On unsupported
 systems, normal rule-based organization remains available and AI is not
-advertised or scheduled.
+advertised or scheduled. If you do not explicitly use `--ai` or `--ai-all`, the
+Apple model is never invoked, even on a supported Mac.
 
 ---
 
