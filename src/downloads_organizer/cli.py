@@ -95,25 +95,29 @@ def handle_stats(directory: Path) -> None:
     console = Console()
     icons = _nerd_font_icons()
     ai_status = check_apple_intelligence()
-    if ai_status.available:
-        console.print(
-            "[cyan]Offline AI available:[/cyan] use [bold]dlo organize --ai[/bold] "
-            "for Apple Intelligence suggestions."
-        )
     count = len(results)
     noun = "file" if count == 1 else "files"
+    resolved_directory = str(directory.expanduser().resolve())
+    summary = f"{count} {noun} · SAFE · LOCAL · DETERMINISTIC"
+    title = f"{icons['chart']} DLO · STATS"
+    # Keep the summary panel comfortable to read.  Rich otherwise sizes it
+    # only from the path, which makes short paths look cramped.
+    panel_width = min(
+        console.width - 2,
+        max(44, len(resolved_directory) + 4, len(summary) + 4, len(title) + 4),
+    )
 
     console.print(
         Panel(
-            Text(str(directory.expanduser().resolve()), style="dim"),
-            title=f"[bold cyan]{icons['chart']} DLO[/bold cyan] [dim]·[/dim] [bold]STATS[/bold]",
-            subtitle=Text.assemble(
-                (f"{count} {noun}", "bold"),
-                (" · ", "dim"),
-                ("SAFE · LOCAL · DETERMINISTIC", "dim"),
+            Text.assemble(
+                (resolved_directory, "dim"),
+                ("\n", ""),
+                (summary, "dim"),
             ),
+            title=f"[bold cyan]{icons['chart']} DLO[/bold cyan] [dim]·[/dim] [bold]STATS[/bold]",
             border_style="cyan",
             expand=False,
+            width=panel_width,
         )
     )
 
@@ -145,6 +149,11 @@ def handle_stats(directory: Path) -> None:
     console.print(
         "\n[dim]Preview changes with[/dim] [bold]dlo organize --dry-run[/bold]"
     )
+    if ai_status.available:
+        console.print(
+            "[cyan]Offline AI available:[/cyan] use [bold]dlo organize --ai[/bold] "
+            "for Apple Intelligence suggestions."
+        )
 
 
 def handle_ai_status() -> None:
