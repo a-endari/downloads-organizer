@@ -613,21 +613,26 @@ def run() -> int:
     parser = argparse.ArgumentParser(
         prog="downloads-organizer",
         description=(
-            "Safely organize and manage any folder. An optional directory path "
-            "at the end of `organize` or `stats` selects the folder to use; "
-            "otherwise downloads_directory from config.toml is used."
+            "📂 Safely organize and manage any folder.\n\n"
+            "🧭 An optional directory path at the end of `organize` or `stats` "
+            "selects the folder to use. Otherwise, `downloads_directory` from "
+            "config.toml is used (default: your Downloads folder)."
         ),
         epilog=(
-            "Examples:\n"
-            "  downloads-organizer                         # configured default folder\n"
-            "  downloads-organizer stats ~/Desktop/Incoming\n"
+            "✨ Examples:\n"
+            "  downloads-organizer                         # 📂 configured default\n"
+            "  downloads-organizer stats ~/Desktop/Incoming # 📊 inspect any folder\n"
             "  downloads-organizer organize --dry-run ~/Desktop/Incoming\n"
             "  downloads-organizer organize --verbose /path/to/any-folder\n"
-            "  downloads-organizer config --edit\n"
+            "  downloads-organizer ai status               # 🧠 check local AI\n"
+            "  downloads-organizer config -e               # ⚙️ edit settings\n"
             "\n"
-            "Set the default folder in config.toml with:\n"
+            "⚙️ Set the default folder in config.toml through `dlo config -e`:\n"
             "  [general]\n"
-            "  downloads_directory = \"~/Downloads\""
+            "  downloads_directory = \"~/Downloads\"\n"
+            "\n"
+            "🛡️ Normal organization is local and rule-based. AI is optional and\n"
+            "   runs offline on supported Apple Intelligence Macs."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -687,7 +692,8 @@ def run() -> int:
         type=Path,
         default=config.downloads_directory,
         help=(
-            "Directory to analyze (defaults to downloads_directory from config.toml.)"
+            "Directory to analyze (default: downloads_directory from config.toml, "
+            "which defaults to your Downloads folder.)"
         ),
     )
 
@@ -702,10 +708,10 @@ def run() -> int:
         "organize",
         help="Organize files into category folders.",
         description=(
-            "Organize files and folders in any directory according to your "
+            "📂 Organize files and folders in any directory according to your "
             "configured rules. The optional directory path may appear at the "
             "end of the command and overrides the configured default.\n\n"
-            "Use --dry-run to preview changes without modifying anything."
+            "🧪 Use --dry-run to preview changes without modifying anything."
         ),
     )
 
@@ -715,7 +721,8 @@ def run() -> int:
         type=Path,
         default=config.downloads_directory,
         help=(
-            "Directory to organize (defaults to downloads_directory from config.toml.)"
+            "Directory to organize (default: downloads_directory from config.toml, "
+            "which defaults to your Downloads folder.)"
         ),
     )
 
