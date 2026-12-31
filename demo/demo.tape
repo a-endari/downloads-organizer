@@ -56,13 +56,13 @@ Enter 1
 # SUMMARY
 # ─────────────────────────────────────────────
 
-Type@0s "downloads-organizer --help"
-Enter 1
-ScrollUp@100ms 8
+# Type@0s "downloads-organizer --help"
+# Enter 1
+# ScrollUp@100ms 18
 Show
-Sleep 2s
-ScrollDown@100ms 8
-Sleep 1s
+# Sleep 2s
+# ScrollDown@100ms 8
+# Sleep 1s
 
 # ─────────────────────────────────────────────
 # BEFORE
@@ -78,7 +78,7 @@ Sleep 2s
 # Scroll through the tree if it exceeds the viewport
 # ScrollUp@100ms 8
 # Sleep 1s
-# ScrollDown@100ms 8
+ScrollDown@100ms 8
 Sleep 3s
 
 
@@ -113,6 +113,9 @@ Type "# You can also use `dlo` or `ae-dlo` as aliases for `downloads-organizer`"
 Enter 1
 Sleep 1s
 
+Type "ae-dlo organize --preview ~/Downloads/Demo"
+Enter 1
+Sleep 2s
 Type "dlo organize ~/Downloads/Demo"
 Enter 1
 Sleep 2s

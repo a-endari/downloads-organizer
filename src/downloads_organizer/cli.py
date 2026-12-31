@@ -58,16 +58,26 @@ def _nerd_font_icons() -> dict[str, str]:
             ).stdout.casefold()
             if "nerd font" in fonts or "powerline" in fonts:
                 return {
-                    "folder": "\uf07b", "compass": "\uf05b", "spark": "\uf005",
-                    "brain": "\uf4a3", "gear": "\uf013", "shield": "\uf132",
-                    "chart": "\uf080", "test": "\uf00c",
+                    "folder": "\uf07b",
+                    "compass": "\uf05b",
+                    "spark": "\uf005",
+                    "brain": "\uf4a3",
+                    "gear": "\uf013",
+                    "shield": "\uf132",
+                    "chart": "\uf080",
+                    "test": "\uf00c",
                 }
         except (OSError, subprocess.TimeoutExpired):
             pass
     return {
-        "folder": "[folder]", "compass": "[path]", "spark": "[examples]",
-        "brain": "[ai]", "gear": "[config]", "shield": "[safe]",
-        "chart": "[stats]", "test": "[preview]",
+        "folder": "[folder]",
+        "compass": "[path]",
+        "spark": "[examples]",
+        "brain": "[ai]",
+        "gear": "[config]",
+        "shield": "[safe]",
+        "chart": "[stats]",
+        "test": "[preview]",
     }
 
 
@@ -710,7 +720,11 @@ def run() -> int:
             f"  {command_name} stats ~/Desktop/Incoming       # inspect; changes nothing\n"
             f"  {command_name} organize --preview ~/Desktop/Incoming\n"
             f"  {command_name} organize ~/Desktop/Incoming    # apply the rules\n"
-            + (f"  {command_name} ai status                     # check offline AI\n" if ai_available else "")
+            + (
+                f"  {command_name} ai status                     # check offline AI\n"
+                if ai_available
+                else ""
+            )
             + f"  {command_name} config -e                       # edit defaults\n"
             "\n"
             f"{icons['gear']} Default folder:\n"
@@ -719,7 +733,11 @@ def run() -> int:
             "\n"
             f"{icons['shield']} Safety:\n"
             "  `--preview` never changes files. Normal organization is local and rule-based.\n"
-            + ("  AI is optional, private, and runs offline on supported Apple Intelligence Macs." if ai_available else "  AI help is shown only when a supported local provider is available.")
+            + (
+                "  AI is optional, private, and runs offline on supported Apple Intelligence Macs."
+                if ai_available
+                else "  AI help is shown only when a supported local provider is available."
+            )
             + "\n\n"
             "Run `<command> --help` for command-specific options."
         ),
@@ -845,7 +863,8 @@ def run() -> int:
         action="store_true",
         help=(
             "Use an available local AI provider for ambiguous categories and names."
-            if ai_available else argparse.SUPPRESS
+            if ai_available
+            else argparse.SUPPRESS
         ),
     )
 
@@ -854,7 +873,8 @@ def run() -> int:
         action="store_true",
         help=(
             "Ask local AI about every file (slower; implies --ai)."
-            if ai_available else argparse.SUPPRESS
+            if ai_available
+            else argparse.SUPPRESS
         ),
     )
 
@@ -930,7 +950,8 @@ def run() -> int:
         action="store_true",
         help=(
             "Use an available local AI provider during scheduled runs."
-            if ai_available else argparse.SUPPRESS
+            if ai_available
+            else argparse.SUPPRESS
         ),
     )
     schedule_enable_parser.add_argument(
@@ -938,7 +959,8 @@ def run() -> int:
         action="store_true",
         help=(
             "Ask local AI about every file during scheduled runs."
-            if ai_available else argparse.SUPPRESS
+            if ai_available
+            else argparse.SUPPRESS
         ),
     )
 
@@ -966,7 +988,7 @@ def run() -> int:
             if args.preview and args.verbose:
                 parser.error(
                     "--verbose is only for an actual organize run; "
-                "--preview already shows every planned action."
+                    "--preview already shows every planned action."
                 )
 
             only: str | None = None

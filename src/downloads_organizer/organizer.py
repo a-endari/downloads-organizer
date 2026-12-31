@@ -83,10 +83,27 @@ class DownloadsOrganizer:
             return True
         stem = path.stem.casefold()
         generic = (
-            "download", "untitled", "unknown", "copy", "scan", "screenshot",
-            "track", "recording", "lecture", "report", "invoice", "resume",
-            "manual", "proposal", "contract", "budget", "warranty", "receipt",
-            "letter", "meeting", "annual",
+            "download",
+            "untitled",
+            "unknown",
+            "copy",
+            "scan",
+            "screenshot",
+            "track",
+            "recording",
+            "lecture",
+            "report",
+            "invoice",
+            "resume",
+            "manual",
+            "proposal",
+            "contract",
+            "budget",
+            "warranty",
+            "receipt",
+            "letter",
+            "meeting",
+            "annual",
         )
         if any(token in stem for token in generic):
             return True
@@ -303,7 +320,9 @@ class DownloadsOrganizer:
         organize a single category and leave everything else untouched.
         """
 
-        move_results = self.plan_moves(only=only, ai=ai, ai_all=ai_all, progress=progress)
+        move_results = self.plan_moves(
+            only=only, ai=ai, ai_all=ai_all, progress=progress
+        )
 
         for move in move_results:
             if move.duplicate:

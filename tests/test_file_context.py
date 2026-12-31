@@ -49,16 +49,16 @@ def test_spotlight_metadata_is_bounded_and_failure_safe(
         returncode = 0
         stdout = "(null)\n(null)\n(null)\n(null)\n(null)\n(null)\n" + ("x" * 10000)
 
-    monkeypatch.setattr(file_context.subprocess, "run", lambda *args, **kwargs: Result())
+    monkeypatch.setattr(
+        file_context.subprocess, "run", lambda *args, **kwargs: Result()
+    )
 
     metadata = file_context._spotlight_metadata(path)
 
     assert len(metadata["indexed_text"]) == 6000
 
 
-def test_first_page_text_is_optional_and_bounded(
-    tmp_path: Path, monkeypatch
-) -> None:
+def test_first_page_text_is_optional_and_bounded(tmp_path: Path, monkeypatch) -> None:
     path = tmp_path / "document.pdf"
     path.write_bytes(b"pdf")
 
@@ -66,7 +66,9 @@ def test_first_page_text_is_optional_and_bounded(
         returncode = 0
         stdout = "title " * 2000
 
-    monkeypatch.setattr(file_context.subprocess, "run", lambda *args, **kwargs: Result())
+    monkeypatch.setattr(
+        file_context.subprocess, "run", lambda *args, **kwargs: Result()
+    )
 
     text = file_context._first_page_text(path)
 

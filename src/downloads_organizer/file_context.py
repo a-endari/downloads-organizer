@@ -21,14 +21,22 @@ def _spotlight_metadata(path: Path) -> dict[str, str]:
     try:
         result = subprocess.run(
             [
-                "mdls", "-raw",
-                "-name", "kMDItemAuthors",
-                "-name", "kMDItemAlbum",
-                "-name", "kMDItemArtist",
-                "-name", "kMDItemDurationSeconds",
-                "-name", "kMDItemPixelHeight",
-                "-name", "kMDItemPixelWidth",
-                "-name", "kMDItemTextContent",
+                "mdls",
+                "-raw",
+                "-name",
+                "kMDItemAuthors",
+                "-name",
+                "kMDItemAlbum",
+                "-name",
+                "kMDItemArtist",
+                "-name",
+                "kMDItemDurationSeconds",
+                "-name",
+                "kMDItemPixelHeight",
+                "-name",
+                "kMDItemPixelWidth",
+                "-name",
+                "kMDItemTextContent",
                 str(path),
             ],
             capture_output=True,
@@ -41,7 +49,15 @@ def _spotlight_metadata(path: Path) -> dict[str, str]:
     if result.returncode != 0:
         return {}
     values = [line.strip() for line in result.stdout.splitlines()]
-    keys = ["authors", "album", "artist", "duration_seconds", "pixel_height", "pixel_width", "indexed_text"]
+    keys = [
+        "authors",
+        "album",
+        "artist",
+        "duration_seconds",
+        "pixel_height",
+        "pixel_width",
+        "indexed_text",
+    ]
     metadata: dict[str, str] = {}
     for key, value in zip(keys, values, strict=False):
         if value and value != "(null)":

@@ -46,9 +46,12 @@ def test_suggestion_accepts_markdown_wrapped_json(
         ),
     )
 
-    assert ai.suggest_file_action(
-        "report-final.pdf", ["document"], {"size_bytes": 10}
-    )["category"] == "document"
+    assert (
+        ai.suggest_file_action("report-final.pdf", ["document"], {"size_bytes": 10})[
+            "category"
+        ]
+        == "document"
+    )
 
 
 def test_suggestion_normalizes_known_category_display_label(

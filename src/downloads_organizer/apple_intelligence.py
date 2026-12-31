@@ -43,7 +43,9 @@ def _normalize_category(value: str, categories: list[str]) -> str | None:
         "other files": "other",
     }
     candidate = aliases.get(normalized, normalized)
-    return next((category for category in categories if category.casefold() == candidate), None)
+    return next(
+        (category for category in categories if category.casefold() == candidate), None
+    )
 
 
 def _helper_candidates() -> list[Path]:
@@ -66,11 +68,15 @@ def _helper_candidates() -> list[Path]:
 def check_apple_intelligence() -> AppleIntelligenceStatus:
     """Check Apple Foundation Models without invoking a model request."""
     if platform.system() != "Darwin":
-        return AppleIntelligenceStatus(False, "Apple Intelligence is only available on macOS")
+        return AppleIntelligenceStatus(
+            False, "Apple Intelligence is only available on macOS"
+        )
 
     helper = next((path for path in _helper_candidates() if path.is_file()), None)
     if helper is None:
-        return AppleIntelligenceStatus(False, "Apple Intelligence helper is not installed")
+        return AppleIntelligenceStatus(
+            False, "Apple Intelligence helper is not installed"
+        )
 
     try:
         result = subprocess.run(
@@ -81,7 +87,9 @@ def check_apple_intelligence() -> AppleIntelligenceStatus:
             check=False,
         )
     except (OSError, subprocess.TimeoutExpired):
-        return AppleIntelligenceStatus(False, "Apple Intelligence availability check failed")
+        return AppleIntelligenceStatus(
+            False, "Apple Intelligence availability check failed"
+        )
 
     output = result.stdout.strip()
     if output == "available":
@@ -107,8 +115,12 @@ def suggest_file_action(
     )
     try:
         result = subprocess.run(
-            [str(helper), "--request"], input=request + "\n", capture_output=True,
-            text=True, timeout=30, check=False,
+            [str(helper), "--request"],
+            input=request + "\n",
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         raise AppleIntelligenceError("Apple Intelligence request failed") from error
@@ -120,7 +132,9 @@ def suggest_file_action(
     try:
         response = json.loads(output)
     except json.JSONDecodeError as error:
-        raise AppleIntelligenceError("Apple Intelligence returned invalid data") from error
+        raise AppleIntelligenceError(
+            "Apple Intelligence returned invalid data"
+        ) from error
     if result.returncode != 0 or "error" in response:
         raise AppleIntelligenceError(str(response.get("error", "model request failed")))
 
@@ -136,7 +150,9 @@ def suggest_file_action(
     if not isinstance(proposed_name, str) or not proposed_name.strip():
         raise AppleIntelligenceError("Apple Intelligence returned an invalid filename")
     if not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
-        raise AppleIntelligenceError("Apple Intelligence returned an invalid confidence")
+        raise AppleIntelligenceError(
+            "Apple Intelligence returned an invalid confidence"
+        )
     if Path(proposed_name).name != proposed_name:
         raise AppleIntelligenceError("Apple Intelligence returned an unsafe filename")
     original_suffix = Path(filename).suffix
@@ -153,5 +169,7 @@ def suggest_file_action(
     ):
         raise AppleIntelligenceError("Apple Intelligence returned an unsafe filename")
     if len(proposed_name) > 255:
-        raise AppleIntelligenceError("Apple Intelligence returned an excessively long filename")
+        raise AppleIntelligenceError(
+            "Apple Intelligence returned an excessively long filename"
+        )
     return response
