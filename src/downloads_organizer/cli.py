@@ -159,11 +159,13 @@ def handle_organize(
     only: str | None = None,
     clean_empty: bool = False,
     ai: bool = False,
+    ai_all: bool = False,
 ) -> None:
     organizer = get_organizer(directory)
     console = Console()
 
     ai_status = check_apple_intelligence()
+    ai = ai or ai_all
     if ai:
         if not ai_status.available:
             reason = ai_status.reason or "Apple Intelligence is unavailable"
@@ -177,11 +179,11 @@ def handle_organize(
     def run_organization(progress_callback=None):
         if dry_run:
             moves = organizer.plan_moves(
-                only=only, ai=ai, progress=progress_callback
+                only=only, ai=ai, ai_all=ai_all, progress=progress_callback
             )
         else:
             moves = organizer.organize(
-                only=only, ai=ai, progress=progress_callback
+                only=only, ai=ai, ai_all=ai_all, progress=progress_callback
             )
         removed = organizer.empty_category_directories(only=only) if clean_empty else []
         if not dry_run and clean_empty:
@@ -229,6 +231,9 @@ def handle_organize(
                 f"{move.ai_error}; using existing rules."
             )
 
+    ai_used = sum(move.confidence is not None for move in move_results)
+    ai_fallbacks = sum(move.ai_error is not None for move in move_results)
+
     duplicate_count = sum(move.duplicate for move in move_results)
     move_count = len(move_results) - duplicate_count
     title = (
@@ -250,6 +255,8 @@ def handle_organize(
         noun = "folder" if count == 1 else "folders"
         verb = "to remove" if dry_run else "removed"
         summary_parts.append(f"{count} empty {noun} {verb}")
+    if ai:
+        summary_parts.append(f"AI analyzed {ai_used}, fallback {ai_fallbacks}")
 
     console.print(
         Panel(
@@ -308,6 +315,8 @@ def handle_organize(
                     )
                     actions.append(" → ", style="dim")
                     actions.append(destination_name, style=group_color)
+                if move.confidence is not None:
+                    actions.append(f"  [AI {move.confidence:.0%}]", style="dim")
 
             table.add_row(folder_label, actions)
 
@@ -389,7 +398,7 @@ def handle_schedule(args: argparse.Namespace) -> None:
 
     try:
         if action == "enable":
-            if args.ai:
+            if args.ai or args.ai_all:
                 ai_status = check_apple_intelligence()
                 if not ai_status.available:
                     raise ValueError(
@@ -412,6 +421,7 @@ def handle_schedule(args: argparse.Namespace) -> None:
                     directory=directory,
                     clean_empty=args.clean_empty,
                     ai=args.ai,
+                    ai_all=args.ai_all,
                 )
             else:
                 spec = ScheduleSpec(
@@ -419,6 +429,7 @@ def handle_schedule(args: argparse.Namespace) -> None:
                     directory=directory,
                     clean_empty=args.clean_empty,
                     ai=args.ai,
+                    ai_all=args.ai_all,
                 )
 
             result = schedule_enable(spec)
@@ -713,6 +724,12 @@ def run() -> int:
     )
 
     organize_parser.add_argument(
+        "--ai-all",
+        action="store_true",
+        help="Ask local AI about every file (slower; implies --ai).",
+    )
+
+    organize_parser.add_argument(
         "-v",
         "--verbose",
         action="store_true",
@@ -784,6 +801,11 @@ def run() -> int:
         action="store_true",
         help="Use an available local AI provider during scheduled runs.",
     )
+    schedule_enable_parser.add_argument(
+        "--ai-all",
+        action="store_true",
+        help="Ask local AI about every file during scheduled runs.",
+    )
 
     schedule_sub.add_parser("disable", help="Remove the installed schedule.")
     schedule_sub.add_parser("status", help="Show whether a schedule is installed.")
@@ -822,7 +844,8 @@ def run() -> int:
                 verbose=args.verbose,
                 only=only,
                 clean_empty=args.clean_empty,
-                ai=args.ai,
+                ai=args.ai or args.ai_all,
+                ai_all=args.ai_all,
             )
 
         elif args.command == "config":

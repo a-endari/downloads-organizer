@@ -133,6 +133,7 @@ class DownloadsOrganizer:
         self,
         *,
         ai: bool = False,
+        ai_all: bool = False,
         progress: Callable[[int, int, Path], None] | None = None,
     ) -> list[ScanResult]:
         """Scan the directory and return categorized files."""
@@ -149,7 +150,8 @@ class DownloadsOrganizer:
             proposed_name = None
             confidence = None
             ai_error = None
-            if ai and self._should_use_ai(item, category):
+            ai_reason = None
+            if ai and (ai_all or self._should_use_ai(item, category)):
                 try:
                     before = item.stat()
                     suggestion = suggest_file_action(
@@ -169,6 +171,7 @@ class DownloadsOrganizer:
                     category = str(suggestion["category"])
                     proposed_name = str(suggestion["proposed_name"])
                     confidence = suggestion_confidence
+                    ai_reason = str(suggestion.get("reason", ""))[:240] or None
                 except AppleIntelligenceError as error:
                     ai_error = str(error)
 
@@ -178,6 +181,7 @@ class DownloadsOrganizer:
                     category=category,
                     proposed_name=proposed_name,
                     confidence=confidence,
+                    ai_reason=ai_reason,
                     ai_error=ai_error,
                 )
             )
@@ -242,6 +246,7 @@ class DownloadsOrganizer:
         *,
         only: str | None = None,
         ai: bool = False,
+        ai_all: bool = False,
         progress: Callable[[int, int, Path], None] | None = None,
     ) -> list[MoveResult]:
         """
@@ -251,7 +256,7 @@ class DownloadsOrganizer:
         to it. Pass `only` to preview a single category in isolation.
         """
 
-        results = self.scan(ai=ai, progress=progress)
+        results = self.scan(ai=ai, ai_all=ai_all, progress=progress)
 
         move_results: list[MoveResult] = []
 
@@ -272,6 +277,7 @@ class DownloadsOrganizer:
                         and filecmp.cmp(result.source, destination_path, shallow=False)
                     ),
                     ai_reason=None,
+                    confidence=result.confidence,
                     ai_error=result.ai_error,
                 )
             )
@@ -284,6 +290,7 @@ class DownloadsOrganizer:
         *,
         clean_empty: bool = False,
         ai: bool = False,
+        ai_all: bool = False,
         progress: Callable[[int, int, Path], None] | None = None,
     ) -> list[MoveResult]:
         """
@@ -294,7 +301,7 @@ class DownloadsOrganizer:
         organize a single category and leave everything else untouched.
         """
 
-        move_results = self.plan_moves(only=only, ai=ai, progress=progress)
+        move_results = self.plan_moves(only=only, ai=ai, ai_all=ai_all, progress=progress)
 
         for move in move_results:
             if move.duplicate:

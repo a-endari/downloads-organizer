@@ -83,6 +83,21 @@ def collect_file_context(path: Path) -> dict[str, Any]:
         "size_bytes": stat.st_size,
         "modified_at": _iso_timestamp(stat.st_mtime),
     }
+    try:
+        with path.open("rb") as handle:
+            signature = handle.read(16)
+        if signature.startswith(b"%PDF-"):
+            context["detected_format"] = "pdf"
+        elif signature.startswith(b"PK\\x03\\x04"):
+            context["detected_format"] = "zip_container"
+        elif signature.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+            context["detected_format"] = "png"
+        elif signature.startswith(b"\\xff\\xd8\\xff"):
+            context["detected_format"] = "jpeg"
+        elif signature.startswith(b"ID3") or signature.startswith(b"\\xff\\xfb"):
+            context["detected_format"] = "mp3"
+    except OSError:
+        pass
     birthtime = getattr(stat, "st_birthtime", None)
     if birthtime is not None:
         context["created_at"] = _iso_timestamp(birthtime)

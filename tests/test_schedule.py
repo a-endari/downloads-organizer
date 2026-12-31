@@ -53,6 +53,12 @@ def test_organize_argv_includes_ai_when_enabled() -> None:
     assert "--ai" in _organize_argv(spec)
 
 
+def test_organize_argv_includes_ai_all_when_enabled() -> None:
+    spec = ScheduleSpec(mode="on_login", ai=True, ai_all=True)
+
+    assert "--ai-all" in _organize_argv(spec)
+
+
 def test_shell_join_quotes_paths_with_spaces() -> None:
     joined = _shell_join(["dlo", "organize", "/tmp/My Downloads"])
     assert (

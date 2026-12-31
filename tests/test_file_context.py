@@ -16,6 +16,15 @@ def test_collect_file_context_includes_basic_file_facts(tmp_path: Path) -> None:
     assert "created_at" in context
 
 
+def test_collect_file_context_detects_common_file_signatures(tmp_path: Path) -> None:
+    path = tmp_path / "mislabeled.txt"
+    path.write_bytes(b"%PDF-1.7\n")
+
+    context = file_context.collect_file_context(path)
+
+    assert context["detected_format"] == "pdf"
+
+
 def test_collect_file_context_omits_unavailable_spotlight_metadata(
     tmp_path: Path, monkeypatch
 ) -> None:

@@ -42,6 +42,7 @@ class ScanResult:
     category: str
     proposed_name: str | None = None
     confidence: float | None = None
+    ai_reason: str | None = None
     ai_error: str | None = None
 
 
@@ -54,6 +55,7 @@ class MoveResult:
     category: str
     duplicate: bool = False
     ai_reason: str | None = None
+    confidence: float | None = None
     ai_error: str | None = None
 
 
