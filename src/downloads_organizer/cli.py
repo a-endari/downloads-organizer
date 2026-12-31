@@ -121,6 +121,18 @@ def handle_stats(directory: Path) -> None:
     )
 
 
+def handle_ai_status() -> None:
+    """Display local AI availability without making a model request."""
+    status = check_apple_intelligence()
+    if status.available:
+        Console().print("[green]Apple offline AI is available.[/green]")
+    else:
+        Console().print(
+            f"[yellow]Apple offline AI is unavailable:[/yellow] "
+            f"{status.reason or 'unknown reason'}"
+        )
+
+
 def resolve_category(value: str, categories: dict[str, str]) -> str:
     """Resolve a user-provided category name to its internal category key."""
     normalized = value.strip().casefold()
@@ -657,6 +669,13 @@ def run() -> int:
         help="Directory to analyze (defaults to your Downloads folder.)",
     )
 
+    ai_parser = subparser.add_parser(
+        "ai",
+        help="Check availability of local AI providers.",
+    )
+    ai_subparser = ai_parser.add_subparsers(dest="ai_action", required=True)
+    ai_subparser.add_parser("status", help="Check Apple offline AI availability.")
+
     organize_parser = subparser.add_parser(
         "organize",
         help="Organize files into category folders.",
@@ -777,6 +796,10 @@ def run() -> int:
     try:
         if args.command == "stats":
             handle_stats(args.directory)
+
+        elif args.command == "ai":
+            if args.ai_action == "status":
+                handle_ai_status()
 
         elif args.command == "organize":
             if args.dry_run and args.verbose:

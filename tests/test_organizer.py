@@ -307,3 +307,12 @@ def test_scan_reports_progress_for_each_item(
 
     assert [(done, total) for done, total, _ in progress] == [(1, 2), (2, 2)]
     assert {name for _, _, name in progress} == {"one.pdf", "two.jpg"}
+
+
+def test_ai_only_requests_ambiguous_or_unknown_names(tmp_path: Path) -> None:
+    organizer = DownloadsOrganizer(tmp_path, config=Config())
+
+    assert organizer._should_use_ai(Path("download (1).pdf"), "document")
+    assert organizer._should_use_ai(Path("a3f8d2b1c4e5.pdf"), "document")
+    assert organizer._should_use_ai(Path("mystery.xyz"), "other")
+    assert not organizer._should_use_ai(Path("script.py"), "code")

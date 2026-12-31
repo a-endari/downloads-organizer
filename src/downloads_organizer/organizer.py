@@ -1,4 +1,5 @@
 import filecmp
+import re
 import shutil
 from collections.abc import Iterator
 from collections.abc import Callable
@@ -76,6 +77,22 @@ class DownloadsOrganizer:
         """Return True if a directory contains no meaningful user content."""
         return all(item.name in DEFAULT_IGNORED_FILES for item in directory.iterdir())
 
+    @staticmethod
+    def _should_use_ai(path: Path, category: str) -> bool:
+        """Use AI for unknown or plausibly ambiguous/generic filenames only."""
+        if category == Category.OTHER.key:
+            return True
+        stem = path.stem.casefold()
+        generic = (
+            "download", "untitled", "unknown", "copy", "scan", "screenshot",
+            "track", "recording", "lecture", "report", "invoice", "resume",
+            "manual", "proposal", "contract", "budget", "warranty", "receipt",
+            "letter", "meeting", "annual",
+        )
+        if any(token in stem for token in generic):
+            return True
+        return bool(re.fullmatch(r"[a-f0-9]{8,}|\d{8,}([_-]\d+)*", stem))
+
     def empty_category_directories(
         self,
         *,
@@ -132,16 +149,26 @@ class DownloadsOrganizer:
             proposed_name = None
             confidence = None
             ai_error = None
-            if ai:
+            if ai and self._should_use_ai(item, category):
                 try:
+                    before = item.stat()
                     suggestion = suggest_file_action(
                         item.name,
                         list(self.config.categories.keys()),
                         collect_file_context(item),
                     )
+                    after = item.stat()
+                    if (
+                        before.st_mtime_ns != after.st_mtime_ns
+                        or before.st_size != after.st_size
+                    ):
+                        raise AppleIntelligenceError("file changed during AI analysis")
+                    suggestion_confidence = float(suggestion["confidence"])
+                    if suggestion_confidence < 0.75:
+                        raise AppleIntelligenceError("AI confidence below 0.75")
                     category = str(suggestion["category"])
                     proposed_name = str(suggestion["proposed_name"])
-                    confidence = float(suggestion["confidence"])
+                    confidence = suggestion_confidence
                 except AppleIntelligenceError as error:
                     ai_error = str(error)
 
