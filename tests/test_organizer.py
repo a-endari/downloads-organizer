@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from downloads_organizer.config import Config
+from downloads_organizer.apple_intelligence import AppleIntelligenceError
 from downloads_organizer.organizer import DownloadsOrganizer
 
 
@@ -264,3 +265,20 @@ def test_ai_identical_collision_is_treated_as_duplicate(
     assert not source.exists()
     assert (documents / "Report.pdf").read_bytes() == b"same"
     assert moves[0].duplicate
+
+
+def test_ai_file_failure_falls_back_to_existing_rules(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "report.pdf"
+    source.write_bytes(b"report")
+
+    def fail(*args: object, **kwargs: object) -> dict[str, object]:
+        raise AppleIntelligenceError("invalid model filename")
+
+    monkeypatch.setattr("downloads_organizer.organizer.suggest_file_action", fail)
+
+    moves = DownloadsOrganizer(tmp_path, config=Config()).organize(ai=True)
+
+    assert (tmp_path / "Documents" / "report.pdf").exists()
+    assert moves[0].ai_error == "invalid model filename"

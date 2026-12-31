@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .config import Config, load_config
 from .constants import DEFAULT_IGNORED_FILE_SUFFIXES, DEFAULT_IGNORED_FILES
-from .apple_intelligence import suggest_file_action
+from .apple_intelligence import AppleIntelligenceError, suggest_file_action
 from .file_context import collect_file_context
 from .models import Category, MoveResult, ScanResult
 from .rules import PACKAGE_EXTENSIONS, FileCategorizer
@@ -120,15 +120,19 @@ class DownloadsOrganizer:
             category = self.categorizer.get_category(item)
             proposed_name = None
             confidence = None
+            ai_error = None
             if ai:
-                suggestion = suggest_file_action(
-                    item.name,
-                    list(self.config.categories.keys()),
-                    collect_file_context(item),
-                )
-                category = str(suggestion["category"])
-                proposed_name = str(suggestion["proposed_name"])
-                confidence = float(suggestion["confidence"])
+                try:
+                    suggestion = suggest_file_action(
+                        item.name,
+                        list(self.config.categories.keys()),
+                        collect_file_context(item),
+                    )
+                    category = str(suggestion["category"])
+                    proposed_name = str(suggestion["proposed_name"])
+                    confidence = float(suggestion["confidence"])
+                except AppleIntelligenceError as error:
+                    ai_error = str(error)
 
             results.append(
                 ScanResult(
@@ -136,6 +140,7 @@ class DownloadsOrganizer:
                     category=category,
                     proposed_name=proposed_name,
                     confidence=confidence,
+                    ai_error=ai_error,
                 )
             )
         for folder in self._iter_folders():
@@ -221,6 +226,7 @@ class DownloadsOrganizer:
                         and filecmp.cmp(result.source, destination_path, shallow=False)
                     ),
                     ai_reason=None,
+                    ai_error=result.ai_error,
                 )
             )
 

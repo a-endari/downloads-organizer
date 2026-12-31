@@ -183,6 +183,13 @@ def handle_organize(
         )
         return
 
+    for move in move_results:
+        if move.ai_error:
+            console.print(
+                f"[yellow]AI skipped {move.source.name}:[/yellow] "
+                f"{move.ai_error}; using existing rules."
+            )
+
     duplicate_count = sum(move.duplicate for move in move_results)
     move_count = len(move_results) - duplicate_count
     title = (
