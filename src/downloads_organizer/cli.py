@@ -377,6 +377,13 @@ def handle_schedule(args: argparse.Namespace) -> None:
 
     try:
         if action == "enable":
+            if args.ai:
+                ai_status = check_apple_intelligence()
+                if not ai_status.available:
+                    raise ValueError(
+                        "Cannot enable an AI schedule: "
+                        f"{ai_status.reason or 'Apple Intelligence is unavailable'}."
+                    )
             if args.daily and args.on_login:
                 raise ValueError("Use either --daily HH:MM or --on-login, not both.")
             if not args.daily and not args.on_login:
