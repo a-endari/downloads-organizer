@@ -1,4 +1,6 @@
 import argparse
+import shutil
+import subprocess
 import sys
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -40,6 +42,29 @@ def get_organizer(directory: Path) -> DownloadsOrganizer:
     return DownloadsOrganizer(directory, config=config)
 
 
+def _nerd_font_icons() -> dict[str, str]:
+    """Use Nerd Font glyphs when the terminal host reports one installed."""
+    fc_list = shutil.which("fc-list")
+    if fc_list:
+        try:
+            fonts = subprocess.run(
+                [fc_list], capture_output=True, text=True, timeout=2, check=False
+            ).stdout.casefold()
+            if "nerd font" in fonts or "powerline" in fonts:
+                return {
+                    "folder": "\uf07b", "compass": "\uf05b", "spark": "\uf005",
+                    "brain": "\uf4a3", "gear": "\uf013", "shield": "\uf132",
+                    "chart": "\uf080", "test": "\uf00c",
+                }
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    return {
+        "folder": "[folder]", "compass": "[path]", "spark": "[examples]",
+        "brain": "[ai]", "gear": "[config]", "shield": "[safe]",
+        "chart": "[stats]", "test": "[preview]",
+    }
+
+
 def truncate_filename(name: str, max_length: int = 45) -> str:
     """Shorten a filename in the middle without changing its extension."""
     if max_length <= 0 or len(name) <= max_length:
@@ -68,6 +93,7 @@ def handle_stats(directory: Path) -> None:
         category_counts[result.category] = category_counts.get(result.category, 0) + 1
 
     console = Console()
+    icons = _nerd_font_icons()
     ai_status = check_apple_intelligence()
     if ai_status.available:
         console.print(
@@ -80,7 +106,7 @@ def handle_stats(directory: Path) -> None:
     console.print(
         Panel(
             Text(str(directory.expanduser().resolve()), style="dim"),
-            title="[bold cyan]DLO[/bold cyan] [dim]·[/dim] [bold]STATS[/bold]",
+            title=f"[bold cyan]{icons['chart']} DLO[/bold cyan] [dim]·[/dim] [bold]STATS[/bold]",
             subtitle=Text.assemble(
                 (f"{count} {noun}", "bold"),
                 (" · ", "dim"),
@@ -163,6 +189,7 @@ def handle_organize(
 ) -> None:
     organizer = get_organizer(directory)
     console = Console()
+    icons = _nerd_font_icons()
 
     ai_status = check_apple_intelligence()
     ai = ai or ai_all
@@ -217,7 +244,7 @@ def handle_organize(
         console.print(
             Panel(
                 "No files or folders to organize.",
-                title="[bold green]All clear[/bold green]",
+                title=f"[bold green]{icons['test']} All clear[/bold green]",
                 border_style="green",
                 expand=False,
             )
@@ -610,29 +637,31 @@ def run() -> int:
         package_version = "unknown"
 
     config = load_config()
+    ai_available = check_apple_intelligence().available
+    icons = _nerd_font_icons()
     parser = argparse.ArgumentParser(
         prog="downloads-organizer",
         description=(
-            "📂 Safely organize and manage any folder.\n\n"
-            "🧭 An optional directory path at the end of `organize` or `stats` "
+            f"{icons['folder']} Safely organize and manage any folder.\n\n"
+            f"{icons['compass']} An optional directory path at the end of `organize` or `stats` "
             "selects the folder to use. Otherwise, `downloads_directory` from "
             "config.toml is used (default: your Downloads folder)."
         ),
         epilog=(
-            "✨ Examples:\n"
-            "  downloads-organizer                         # 📂 configured default\n"
-            "  downloads-organizer stats ~/Desktop/Incoming # 📊 inspect any folder\n"
+            f"{icons['spark']} Examples:\n"
+            f"  downloads-organizer                         # {icons['folder']} configured default\n"
+            f"  downloads-organizer stats ~/Desktop/Incoming # {icons['chart']} inspect any folder\n"
             "  downloads-organizer organize --dry-run ~/Desktop/Incoming\n"
             "  downloads-organizer organize --verbose /path/to/any-folder\n"
-            "  downloads-organizer ai status               # 🧠 check local AI\n"
-            "  downloads-organizer config -e               # ⚙️ edit settings\n"
+            + (f"  downloads-organizer ai status               # {icons['brain']} check local AI\n" if ai_available else "")
+            + f"  downloads-organizer config -e               # {icons['gear']} edit settings\n"
             "\n"
-            "⚙️ Set the default folder in config.toml through `dlo config -e`:\n"
+            f"{icons['gear']} Set the default folder in config.toml through `dlo config -e`:\n"
             "  [general]\n"
             "  downloads_directory = \"~/Downloads\"\n"
             "\n"
-            "🛡️ Normal organization is local and rule-based. AI is optional and\n"
-            "   runs offline on supported Apple Intelligence Macs."
+            f"{icons['shield']} Normal organization is local and rule-based.\n"
+            + ("   AI is optional and runs offline on supported Apple Intelligence Macs." if ai_available else "   AI options are hidden until a supported local provider is available.")
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -697,21 +726,22 @@ def run() -> int:
         ),
     )
 
-    ai_parser = subparser.add_parser(
-        "ai",
-        help="Check availability of local AI providers.",
-    )
-    ai_subparser = ai_parser.add_subparsers(dest="ai_action", required=True)
-    ai_subparser.add_parser("status", help="Check Apple offline AI availability.")
+    if ai_available:
+        ai_parser = subparser.add_parser(
+            "ai",
+            help=f"{icons['brain']} Check availability of local AI providers.",
+        )
+        ai_subparser = ai_parser.add_subparsers(dest="ai_action", required=True)
+        ai_subparser.add_parser("status", help="Check Apple offline AI availability.")
 
     organize_parser = subparser.add_parser(
         "organize",
         help="Organize files into category folders.",
         description=(
-            "📂 Organize files and folders in any directory according to your "
+            f"{icons['folder']} Organize files and folders in any directory according to your "
             "configured rules. The optional directory path may appear at the "
             "end of the command and overrides the configured default.\n\n"
-            "🧪 Use --dry-run to preview changes without modifying anything."
+            f"{icons['test']} Use --dry-run to preview changes without modifying anything."
         ),
     )
 
@@ -741,13 +771,19 @@ def run() -> int:
     organize_parser.add_argument(
         "--ai",
         action="store_true",
-        help="Use an available local AI provider for ambiguous categories and names.",
+        help=(
+            "Use an available local AI provider for ambiguous categories and names."
+            if ai_available else argparse.SUPPRESS
+        ),
     )
 
     organize_parser.add_argument(
         "--ai-all",
         action="store_true",
-        help="Ask local AI about every file (slower; implies --ai).",
+        help=(
+            "Ask local AI about every file (slower; implies --ai)."
+            if ai_available else argparse.SUPPRESS
+        ),
     )
 
     organize_parser.add_argument(
@@ -820,12 +856,18 @@ def run() -> int:
     schedule_enable_parser.add_argument(
         "--ai",
         action="store_true",
-        help="Use an available local AI provider during scheduled runs.",
+        help=(
+            "Use an available local AI provider during scheduled runs."
+            if ai_available else argparse.SUPPRESS
+        ),
     )
     schedule_enable_parser.add_argument(
         "--ai-all",
         action="store_true",
-        help="Ask local AI about every file during scheduled runs.",
+        help=(
+            "Ask local AI about every file during scheduled runs."
+            if ai_available else argparse.SUPPRESS
+        ),
     )
 
     schedule_sub.add_parser("disable", help="Remove the installed schedule.")
