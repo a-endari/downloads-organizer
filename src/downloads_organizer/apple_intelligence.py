@@ -109,6 +109,13 @@ def suggest_file_action(
         raise AppleIntelligenceError("Apple Intelligence returned an invalid confidence")
     if Path(proposed_name).name != proposed_name:
         raise AppleIntelligenceError("Apple Intelligence returned an unsafe filename")
+    original_suffix = Path(filename).suffix
+    proposed_suffix = Path(proposed_name).suffix
+    if original_suffix and not proposed_suffix:
+        proposed_name = f"{proposed_name}{original_suffix}"
+        response["proposed_name"] = proposed_name
+    elif original_suffix and proposed_suffix.casefold() != original_suffix.casefold():
+        raise AppleIntelligenceError("Apple Intelligence changed the file extension")
     if proposed_name in {".", ".."} or any(
         unicodedata.category(character) == "Cc" for character in proposed_name
     ):
