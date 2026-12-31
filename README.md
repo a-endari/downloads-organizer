@@ -11,7 +11,7 @@
 [![Python](https://img.shields.io/badge/Python-3.13+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey?style=for-the-badge)](#-quick-start)
-[![Privacy](https://img.shields.io/badge/Privacy-100%25%20Offline-success?style=for-the-badge)](#-privacy--philosophy)
+[![Privacy](https://img.shields.io/badge/Privacy-100%25%20Offline-success?style=for-the-badge)](#-privacy-first-offline-only-design)
 [![Stars](https://img.shields.io/github/stars/a-endari/downloads-organizer?style=for-the-badge)](https://github.com/a-endari/downloads-organizer/stargazers)
 [![PyPI](https://img.shields.io/pypi/v/ae-dlo?style=for-the-badge&logo=pypi&logoColor=white)](https://pypi.org/project/ae-dlo/)
 [![CI](https://img.shields.io/github/actions/workflow/status/a-endari/downloads-organizer/ci.yml?style=for-the-badge&logo=github-actions&logoColor=white)](https://github.com/a-endari/downloads-organizer/actions)
@@ -28,10 +28,10 @@
 - [What Gets Sorted](#what-gets-sorted)
 - [Installation](#-installation)
 - [Quick Start](#-quick-start)
-- [Optional Offline AI](#-optional-offline-ai)
+- [Scheduling](#scheduling)
+- [Privacy-First, Offline-Only Design](#-privacy-first-offline-only-design)
+- [Optional Apple Offline AI](#-optional-apple-offline-ai)
 - [Configuration](#configuration)
-- [Privacy & Philosophy](#privacy--philosophy)
-- [Releases](#releases)
 - [License](#license)
 
 ---
@@ -156,7 +156,7 @@ pip install -e .
 dlo
 
 # Preview organization of the configured folder
-dlo organize --dry-run
+dlo organize --preview
 
 # Organize the configured folder
 dlo organize
@@ -166,7 +166,8 @@ dlo organize "~/Desktop/Incoming Files"
 
 # Organize specific categories only
 dlo organize --only Documents
-dlo organize --only Code,Programs
+dlo organize --only Code
+dlo organize --only Programs
 
 # Get help and check the installed version
 dlo --help
@@ -174,9 +175,10 @@ dlo --version
 ```
 
 `dlo` presents summaries, previews, and configuration details as readable
-terminal panels and tables. The dry run is labeled clearly and always lists
+terminal panels and tables. Preview mode is labeled clearly and always lists
 every planned action before any file is changed. `--verbose` is for completed
-organize runs and cannot be combined with `--dry-run`.
+organize runs and cannot be combined with `--preview` (or its `--dry-run`
+compatibility alias).
 
 ### Organize Any Folder
 
@@ -184,8 +186,8 @@ DLO is not restricted to Downloads. An optional directory path at the end of
 `stats` or `organize` overrides the configured default:
 
 ```bash
-dlo organize --dry-run ~/Desktop/Incoming
-dlo organize --dry-run "/Users/me/Work/Files To Sort"
+dlo organize --preview ~/Desktop/Incoming
+dlo organize --preview "/Users/me/Work/Files To Sort"
 ```
 
 When no path is supplied, DLO uses `downloads_directory` from your config:
@@ -252,7 +254,7 @@ The feature is:
   service.
 - **Private:** only local filenames, metadata, and optional extracted text are
   provided to the on-device model. Nothing is sent to DLO or a remote service.
-- **Safe by design:** existing rules remain the fallback, dry-run is available,
+- **Safe by design:** existing rules remain the fallback, preview mode is available,
   file extensions are protected, collisions do not overwrite files, and low-
   confidence or invalid suggestions are skipped.
 
@@ -265,13 +267,13 @@ dlo ai status
 Preview selective AI assistance:
 
 ```bash
-dlo organize --ai --dry-run
+dlo organize --ai --preview
 ```
 
 Use AI for every file explicitly (slower):
 
 ```bash
-dlo organize --ai-all --dry-run
+dlo organize --ai-all --preview
 ```
 
 The default `--ai` mode asks AI only about ambiguous, generic, unknown, or
@@ -326,9 +328,9 @@ folder = "My Documents"
 
 - **A small, deliberate dependency footprint** — Rich improves terminal readability; it does not make decisions about files or handle file operations.
 - **100% offline** — I make no network calls; filenames stay on the local machine.
-- **No AI** — Deterministic rules. `tax_return_2024.pdf` always goes to Documents. No hallucinations, no surprises.
+- **Deterministic by default** — Without `--ai`, `tax_return_2024.pdf` is classified by local rules. No hallucinations, no surprises.
 - **No telemetry** — No usage tracking, no analytics, no phone-home.
-- **Safe by default** — Always preview with `--dry-run` first.
+- **Safe by default** — Always preview with `--preview` first (`--dry-run` remains supported as an alias).
 - **Open source** — I make the code available to read, audit, and fork.
 
 I built this for myself because every other tool either phoned home, required a subscription, or tried to be "smart" with AI. My tool does one thing well.
@@ -345,7 +347,7 @@ I release this project under the MIT License. See [LICENSE](LICENSE) for details
 
 <div align="center">
 
-### Created by me, [Abbas Endari](https://github.com/a-endari)
+### Created by [A. Endari](https://github.com/a-endari)
 
 [⭐ Star on GitHub](https://github.com/a-endari/downloads-organizer) • [🐛 Report Issue](https://github.com/a-endari/downloads-organizer/issues) • [💬 Start Discussion](https://github.com/a-endari/downloads-organizer/discussions)
 
