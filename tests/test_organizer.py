@@ -225,7 +225,7 @@ def test_ai_organize_uses_category_and_proposed_name(
 
     monkeypatch.setattr(
         "downloads_organizer.organizer.suggest_file_action",
-        lambda filename, categories: {
+        lambda filename, categories, context: {
             "category": "document",
             "proposed_name": "Machine Learning Lecture.pdf",
             "confidence": 0.95,
@@ -251,7 +251,7 @@ def test_ai_identical_collision_is_treated_as_duplicate(
 
     monkeypatch.setattr(
         "downloads_organizer.organizer.suggest_file_action",
-        lambda filename, categories: {
+        lambda filename, categories, context: {
             "category": "document",
             "proposed_name": "Report.pdf",
             "confidence": 1.0,

@@ -68,13 +68,17 @@ def check_apple_intelligence() -> AppleIntelligenceStatus:
 def suggest_file_action(
     filename: str,
     categories: list[str],
+    context: dict[str, object] | None = None,
 ) -> dict[str, object]:
     """Ask the local helper for a category and filename suggestion."""
     helper = next((path for path in _helper_candidates() if path.is_file()), None)
     if helper is None:
         raise AppleIntelligenceError("Apple Intelligence helper is not installed")
 
-    request = json.dumps({"filename": filename, "categories": categories})
+    request = json.dumps(
+        {"filename": filename, "categories": categories, "context": context or {}},
+        ensure_ascii=False,
+    )
     try:
         result = subprocess.run(
             [str(helper), "--request"], input=request + "\n", capture_output=True,

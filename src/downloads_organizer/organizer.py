@@ -6,6 +6,7 @@ from pathlib import Path
 from .config import Config, load_config
 from .constants import DEFAULT_IGNORED_FILE_SUFFIXES, DEFAULT_IGNORED_FILES
 from .apple_intelligence import suggest_file_action
+from .file_context import collect_file_context
 from .models import Category, MoveResult, ScanResult
 from .rules import PACKAGE_EXTENSIONS, FileCategorizer
 
@@ -121,7 +122,9 @@ class DownloadsOrganizer:
             confidence = None
             if ai:
                 suggestion = suggest_file_action(
-                    item.name, list(self.config.categories.keys())
+                    item.name,
+                    list(self.config.categories.keys()),
+                    collect_file_context(item),
                 )
                 category = str(suggestion["category"])
                 proposed_name = str(suggestion["proposed_name"])

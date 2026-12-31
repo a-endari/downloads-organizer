@@ -46,7 +46,9 @@ def test_suggestion_accepts_markdown_wrapped_json(
         ),
     )
 
-    assert ai.suggest_file_action("report-final.pdf", ["document"])["category"] == "document"
+    assert ai.suggest_file_action(
+        "report-final.pdf", ["document"], {"size_bytes": 10}
+    )["category"] == "document"
 
 
 @pytest.mark.parametrize(

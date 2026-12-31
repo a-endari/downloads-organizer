@@ -60,11 +60,15 @@ struct DLOFoundationModel {
         }
 
         let categoryList = categories.joined(separator: ", ")
+        let context = (request["context"] as? [String: Any]) ?? [:]
+        let contextJSON = (try? JSONSerialization.data(withJSONObject: context))
+            .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
         let session = LanguageModelSession(instructions: """
             You suggest safe filenames and categories for downloaded files.
             Return exactly one compact JSON object with these string/number fields:
             category, proposed_name, confidence, reason.
             category must be one of the allowed categories. Keep the extension.
+            Use the supplied metadata only as supporting evidence. Never invent facts.
             Never include markdown or extra text.
             """)
 
@@ -72,6 +76,7 @@ struct DLOFoundationModel {
             let response = try await session.respond(to: """
                 Filename: \(filename)
                 Allowed categories: \(categoryList)
+                Available metadata (JSON): \(contextJSON)
                 Return a cleaned filename and the best category.
                 """)
             print(response.content)
