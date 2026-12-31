@@ -123,3 +123,26 @@ def test_suggestion_rejects_changed_extension(
 
     with pytest.raises(ai.AppleIntelligenceError, match="extension"):
         ai.suggest_file_action("report.pdf", ["document"])
+
+
+def test_suggestion_rejects_invented_extension(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    helper = tmp_path / "helper"
+    helper.touch()
+    monkeypatch.setattr(ai, "_helper_candidates", lambda: [helper])
+    payload = {
+        "category": "document",
+        "proposed_name": "README.txt",
+        "confidence": 0.9,
+    }
+    monkeypatch.setattr(
+        ai.subprocess,
+        "run",
+        lambda *args, **kwargs: subprocess.CompletedProcess(
+            args, 0, json.dumps(payload), ""
+        ),
+    )
+
+    with pytest.raises(ai.AppleIntelligenceError, match="invented"):
+        ai.suggest_file_action("README", ["document"])

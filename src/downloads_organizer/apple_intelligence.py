@@ -116,6 +116,8 @@ def suggest_file_action(
         response["proposed_name"] = proposed_name
     elif original_suffix and proposed_suffix.casefold() != original_suffix.casefold():
         raise AppleIntelligenceError("Apple Intelligence changed the file extension")
+    elif not original_suffix and proposed_suffix:
+        raise AppleIntelligenceError("Apple Intelligence invented a file extension")
     if proposed_name in {".", ".."} or any(
         unicodedata.category(character) == "Cc" for character in proposed_name
     ):
