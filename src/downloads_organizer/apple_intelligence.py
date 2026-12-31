@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import platform
 import json
 import os
+import platform
 import subprocess
 import unicodedata
 from pathlib import Path

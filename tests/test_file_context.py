@@ -1,6 +1,6 @@
 from pathlib import Path
 
-import downloads_organizer.file_context as file_context
+from downloads_organizer import file_context
 
 
 def test_collect_file_context_includes_basic_file_facts(tmp_path: Path) -> None:

@@ -1,13 +1,12 @@
 import filecmp
 import re
 import shutil
-from collections.abc import Iterator
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
+from .apple_intelligence import AppleIntelligenceError, suggest_file_action
 from .config import Config, load_config
 from .constants import DEFAULT_IGNORED_FILE_SUFFIXES, DEFAULT_IGNORED_FILES
-from .apple_intelligence import AppleIntelligenceError, suggest_file_action
 from .file_context import collect_file_context
 from .models import Category, MoveResult, ScanResult
 from .rules import PACKAGE_EXTENSIONS, FileCategorizer

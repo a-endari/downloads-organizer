@@ -2,17 +2,16 @@
 
 from __future__ import annotations
 
-import json
 import mimetypes
 import platform
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 
 def _iso_timestamp(value: float) -> str:
-    return datetime.fromtimestamp(value, timezone.utc).isoformat()
+    return datetime.fromtimestamp(value, UTC).isoformat()
 
 
 def _spotlight_metadata(path: Path) -> dict[str, str]:
@@ -94,7 +93,7 @@ def collect_file_context(path: Path) -> dict[str, Any]:
             context["detected_format"] = "png"
         elif signature.startswith(b"\\xff\\xd8\\xff"):
             context["detected_format"] = "jpeg"
-        elif signature.startswith(b"ID3") or signature.startswith(b"\\xff\\xfb"):
+        elif signature.startswith((b"ID3", b"\\xff\\xfb")):
             context["detected_format"] = "mp3"
     except OSError:
         pass

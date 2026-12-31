@@ -1,7 +1,9 @@
 from pathlib import Path
 
-from downloads_organizer.config import Config
+import pytest
+
 from downloads_organizer.apple_intelligence import AppleIntelligenceError
+from downloads_organizer.config import Config
 from downloads_organizer.organizer import DownloadsOrganizer
 
 

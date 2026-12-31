@@ -8,7 +8,13 @@ from pathlib import Path
 from rich import box
 from rich.console import Console
 from rich.panel import Panel
-from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeRemainingColumn
+from rich.progress import (
+    BarColumn,
+    Progress,
+    SpinnerColumn,
+    TextColumn,
+    TimeRemainingColumn,
+)
 from rich.table import Table
 from rich.text import Text
 
@@ -20,10 +26,9 @@ from downloads_organizer.config import (
     load_config,
 )
 
+from .apple_intelligence import AppleIntelligenceError, check_apple_intelligence
 from .models import MoveResult
-from .apple_intelligence import AppleIntelligenceError
 from .organizer import DownloadsOrganizer
-from .apple_intelligence import check_apple_intelligence
 from .schedule import ScheduleSpec
 from .schedule import disable as schedule_disable
 from .schedule import enable as schedule_enable
