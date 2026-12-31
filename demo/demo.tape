@@ -21,43 +21,42 @@ Set CursorBlink true
 Hide
 
 # Load the shell configuration and initialize the environment invisibly
-Type "source ~/.zshrc"
+Type@0s "source ~/.zshrc"
 Enter 1
 
-Type "rm -rf ~/Downloads/Demo && mkdir -p ~/Downloads/Demo/Archives"
+Type@0s "rm -rf ~/Downloads/Demo && mkdir -p ~/Downloads/Demo/Archives"
 Enter 1
 
-Type "touch ~/Downloads/Demo/{report.pdf,presentation.pptx,budget.xlsx,invoice_2026.pdf,invoice_final.pdf,invoice_final_final.pdf,tax_form_scanned.PDF,receipt_1847.pdf,photo.jpg,vacation.jpg,vacation_raw.CR2,screenshot.png,screenshot_2026-09-25.png,logo.svg,banner.ai,banner_v2.ai,archive.zip,backup.tar.gz,config.bak,script.py,app.js,data.json,payload.xml,notes.txt,todo_list.md,meeting_notes.txt,installer.dmg,setup_v1.2.pkg,update.pkg,random_file.tmp,project_backup.zip}"
+Type@0s "touch ~/Downloads/Demo/{report.pdf,presentation.pptx,budget.xlsx,invoice_2026.pdf,invoice_final.pdf,invoice_final_final.pdf,tax_form_scanned.PDF,receipt_1847.pdf,photo.jpg,vacation.jpg,vacation_raw.CR2,screenshot.png,screenshot_2026-09-25.png,logo.svg,banner.ai,banner_v2.ai,archive.zip,backup.tar.gz,config.bak,script.py,app.js,data.json,payload.xml,notes.txt,todo_list.md,meeting_notes.txt,installer.dmg,setup_v1.2.pkg,update.pkg,random_file.tmp,project_backup.zip}"
 Enter 1
 
-Type "touch ~/Downloads/Demo/Archives/{project_backup.zip}"
+Type@0s "touch ~/Downloads/Demo/Archives/{project_backup.zip}"
 Enter 1
 
 # Enter the project directory
-Type "cd /Users/abbas/Dropbox/MyProjects/downloads-organizer"
+Type@0s "cd /Users/abbas/Dropbox/MyProjects/downloads-organizer"
 Enter 1
-Sleep 700ms
 
-Type "source .venv/bin/activate"
+Type@0s "source .venv/bin/activate"
 Enter 1
 
 
 # ─────────────────────────────────────────────
 # Clear History
 # ─────────────────────────────────────────────
-Type "unset HISTFILE"
+Type@0s "unset HISTFILE"
 Enter 1
-Type "history -p"
+Type@0s "history -p"
 Enter 1
-Type "fc -p"
+Type@0s "fc -p"
 Enter 1
-Type "clear"
+Type@0s "clear"
 Enter 1
 # ─────────────────────────────────────────────
 # SUMMARY
 # ─────────────────────────────────────────────
 
-Type "downloads-organizer --help"
+Type@0s "downloads-organizer --help"
 Enter 1
 ScrollUp@100ms 8
 Show
@@ -77,9 +76,9 @@ Enter 1
 Sleep 2s
 
 # Scroll through the tree if it exceeds the viewport
-ScrollUp@100ms 8
-Sleep 1s
-ScrollDown@100ms 8
+# ScrollUp@100ms 8
+# Sleep 1s
+# ScrollDown@100ms 8
 Sleep 3s
 
 
