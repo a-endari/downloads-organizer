@@ -14,6 +14,10 @@
 
 </div>
 
+<p align="center">
+  <img src="assets/github-header.svg" alt="Downloads Organizer — fast, private, offline file organization with quiet scheduling and optional Apple Intelligence" width="100%">
+</p>
+
 ---
 
 ## Table of Contents
@@ -33,7 +37,9 @@
 
 ## Demo
 
-Here is `downloads-organizer` in action:
+Here is `downloads-organizer` in action. It runs locally, stays quiet unless
+you ask for output, and can be scheduled through the operating system without
+leaving a background daemon running:
 
 ![Downloads Organizer demo](https://raw.githubusercontent.com/a-endari/downloads-organizer/main/demo/demo.gif)
 
@@ -60,6 +66,13 @@ independent, local, and deterministic.
 
 No subscriptions, no cloud, no telemetry, and no hidden background service.
 Just a clean folder under your control.
+
+### At a glance
+
+- **Private by default:** classification and file operations stay on your device.
+- **Fast and quiet:** deterministic rules finish quickly and scheduled runs do not interrupt your workflow.
+- **Offline AI is optional:** on supported Macs, Apple Intelligence can suggest names and categories locally; it is never required for normal organization.
+- **Schedule when you want:** use the operating system scheduler while `dlo` itself remains a foreground command, not a daemon.
 
 ---
 
