@@ -238,3 +238,29 @@ def test_ai_organize_uses_category_and_proposed_name(
     assert not source.exists()
     assert (tmp_path / "Documents" / "Machine Learning Lecture.pdf").exists()
     assert moves[0].destination.name == "Machine Learning Lecture.pdf"
+
+
+def test_ai_identical_collision_is_treated_as_duplicate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "downloaded-report.pdf"
+    source.write_bytes(b"same")
+    documents = tmp_path / "Documents"
+    documents.mkdir()
+    (documents / "Report.pdf").write_bytes(b"same")
+
+    monkeypatch.setattr(
+        "downloads_organizer.organizer.suggest_file_action",
+        lambda filename, categories: {
+            "category": "document",
+            "proposed_name": "Report.pdf",
+            "confidence": 1.0,
+            "reason": "same report",
+        },
+    )
+
+    moves = DownloadsOrganizer(tmp_path, config=Config()).organize(ai=True)
+
+    assert not source.exists()
+    assert (documents / "Report.pdf").read_bytes() == b"same"
+    assert moves[0].duplicate

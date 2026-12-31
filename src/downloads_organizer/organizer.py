@@ -212,10 +212,7 @@ class DownloadsOrganizer:
                     destination=destination_path,
                     category=result.category,
                     duplicate=(
-                        destination_path
-                        == self._get_category_directory(result.category)
-                        / result.source.name
-                        and destination_path.exists()
+                        destination_path.exists()
                         and result.source.is_file()
                         and destination_path.is_file()
                         and filecmp.cmp(result.source, destination_path, shallow=False)
