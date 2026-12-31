@@ -6,6 +6,7 @@ from pathlib import Path
 from rich import box
 from rich.console import Console
 from rich.panel import Panel
+from rich.progress import BarColumn, Progress, SpinnerColumn, TextColumn, TimeRemainingColumn
 from rich.table import Table
 from rich.text import Text
 
@@ -161,16 +162,42 @@ def handle_organize(
             "for local AI suggestions."
         )
 
-    if dry_run:
-        move_results = organizer.plan_moves(only=only, ai=ai)
-        empty_directories = (
-            organizer.empty_category_directories(only=only) if clean_empty else []
-        )
+    def run_organization(progress_callback=None):
+        if dry_run:
+            moves = organizer.plan_moves(
+                only=only, ai=ai, progress=progress_callback
+            )
+        else:
+            moves = organizer.organize(
+                only=only, ai=ai, progress=progress_callback
+            )
+        removed = organizer.empty_category_directories(only=only) if clean_empty else []
+        if not dry_run and clean_empty:
+            removed = organizer.clean_empty_category_directories(only=only)
+        return moves, removed
+
+    if ai:
+        with Progress(
+            SpinnerColumn(),
+            TextColumn("[progress.description]{task.description}"),
+            BarColumn(),
+            TextColumn("{task.completed}/{task.total}"),
+            TimeRemainingColumn(),
+            console=console,
+        ) as progress:
+            task_id = progress.add_task("Preparing AI suggestions", total=None)
+
+            def update_progress(done: int, total: int, path: Path) -> None:
+                progress.update(
+                    task_id,
+                    total=total,
+                    completed=done,
+                    description=f"AI: {path.name}",
+                )
+
+            move_results, empty_directories = run_organization(update_progress)
     else:
-        move_results = organizer.organize(only=only, ai=ai)
-        empty_directories = (
-            organizer.clean_empty_category_directories(only=only) if clean_empty else []
-        )
+        move_results, empty_directories = run_organization()
 
     if not move_results and not empty_directories:
         console.print(

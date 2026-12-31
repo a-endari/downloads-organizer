@@ -282,3 +282,28 @@ def test_ai_file_failure_falls_back_to_existing_rules(
 
     assert (tmp_path / "Documents" / "report.pdf").exists()
     assert moves[0].ai_error == "invalid model filename"
+
+
+def test_scan_reports_progress_for_each_item(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "one.pdf").write_text("one")
+    (tmp_path / "two.jpg").write_text("two")
+    progress: list[tuple[int, int, str]] = []
+
+    monkeypatch.setattr(
+        "downloads_organizer.organizer.suggest_file_action",
+        lambda filename, categories, context: {
+            "category": "document" if filename.endswith(".pdf") else "picture",
+            "proposed_name": filename,
+            "confidence": 1.0,
+        },
+    )
+
+    DownloadsOrganizer(tmp_path, config=Config()).scan(
+        ai=True,
+        progress=lambda done, total, path: progress.append((done, total, path.name)),
+    )
+
+    assert [(done, total) for done, total, _ in progress] == [(1, 2), (2, 2)]
+    assert {name for _, _, name in progress} == {"one.pdf", "two.jpg"}

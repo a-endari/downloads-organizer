@@ -1,6 +1,7 @@
 import filecmp
 import shutil
 from collections.abc import Iterator
+from collections.abc import Callable
 from pathlib import Path
 
 from .config import Config, load_config
@@ -111,12 +112,22 @@ class DownloadsOrganizer:
 
         return empty_directories
 
-    def scan(self, *, ai: bool = False) -> list[ScanResult]:
+    def scan(
+        self,
+        *,
+        ai: bool = False,
+        progress: Callable[[int, int, Path], None] | None = None,
+    ) -> list[ScanResult]:
         """Scan the directory and return categorized files."""
 
         results: list[ScanResult] = []
 
-        for item in self._iter_files():
+        files = list(self._iter_files())
+        folders = list(self._iter_folders())
+        total = len(files) + len(folders)
+        processed = 0
+
+        for item in files:
             category = self.categorizer.get_category(item)
             proposed_name = None
             confidence = None
@@ -143,13 +154,20 @@ class DownloadsOrganizer:
                     ai_error=ai_error,
                 )
             )
-        for folder in self._iter_folders():
+            processed += 1
+            if progress is not None:
+                progress(processed, total, item)
+
+        for folder in folders:
             results.append(
                 ScanResult(
                     source=folder,
                     category=Category.OTHER_FOLDERS,
                 )
             )
+            processed += 1
+            if progress is not None:
+                progress(processed, total, folder)
         return results
 
     def _get_category_directory(self, category: str) -> Path:
@@ -197,6 +215,7 @@ class DownloadsOrganizer:
         *,
         only: str | None = None,
         ai: bool = False,
+        progress: Callable[[int, int, Path], None] | None = None,
     ) -> list[MoveResult]:
         """
         Work out where each file and folder would end up, without moving anything.
@@ -205,7 +224,7 @@ class DownloadsOrganizer:
         to it. Pass `only` to preview a single category in isolation.
         """
 
-        results = self.scan(ai=ai)
+        results = self.scan(ai=ai, progress=progress)
 
         move_results: list[MoveResult] = []
 
@@ -238,6 +257,7 @@ class DownloadsOrganizer:
         *,
         clean_empty: bool = False,
         ai: bool = False,
+        progress: Callable[[int, int, Path], None] | None = None,
     ) -> list[MoveResult]:
         """
         Move files and folders into their category directories.
@@ -247,7 +267,7 @@ class DownloadsOrganizer:
         organize a single category and leave everything else untouched.
         """
 
-        move_results = self.plan_moves(only=only, ai=ai)
+        move_results = self.plan_moves(only=only, ai=ai, progress=progress)
 
         for move in move_results:
             if move.duplicate:
