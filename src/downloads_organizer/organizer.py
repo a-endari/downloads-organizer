@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .config import Config, load_config
 from .constants import DEFAULT_IGNORED_FILE_SUFFIXES, DEFAULT_IGNORED_FILES
+from .apple_intelligence import suggest_file_action
 from .models import Category, MoveResult, ScanResult
 from .rules import PACKAGE_EXTENSIONS, FileCategorizer
 
@@ -109,18 +110,29 @@ class DownloadsOrganizer:
 
         return empty_directories
 
-    def scan(self) -> list[ScanResult]:
+    def scan(self, *, ai: bool = False) -> list[ScanResult]:
         """Scan the directory and return categorized files."""
 
         results: list[ScanResult] = []
 
         for item in self._iter_files():
             category = self.categorizer.get_category(item)
+            proposed_name = None
+            confidence = None
+            if ai:
+                suggestion = suggest_file_action(
+                    item.name, list(self.config.categories.keys())
+                )
+                category = str(suggestion["category"])
+                proposed_name = str(suggestion["proposed_name"])
+                confidence = float(suggestion["confidence"])
 
             results.append(
                 ScanResult(
                     source=item,
                     category=category,
+                    proposed_name=proposed_name,
+                    confidence=confidence,
                 )
             )
         for folder in self._iter_folders():
@@ -145,7 +157,7 @@ class DownloadsOrganizer:
 
     def _get_destination_path(self, result: ScanResult) -> Path:
         destination = self._get_category_directory(result.category)
-        candidate = destination / result.source.name
+        candidate = destination / (result.proposed_name or result.source.name)
 
         if not candidate.exists():
             return candidate
@@ -159,8 +171,8 @@ class DownloadsOrganizer:
         ):
             return candidate
 
-        stem = result.source.stem
-        suffix = result.source.suffix
+        stem = Path(candidate.name).stem
+        suffix = Path(candidate.name).suffix
 
         counter = 1
 
@@ -176,6 +188,7 @@ class DownloadsOrganizer:
         self,
         *,
         only: str | None = None,
+        ai: bool = False,
     ) -> list[MoveResult]:
         """
         Work out where each file and folder would end up, without moving anything.
@@ -184,7 +197,7 @@ class DownloadsOrganizer:
         to it. Pass `only` to preview a single category in isolation.
         """
 
-        results = self.scan()
+        results = self.scan(ai=ai)
 
         move_results: list[MoveResult] = []
 
@@ -207,6 +220,7 @@ class DownloadsOrganizer:
                         and destination_path.is_file()
                         and filecmp.cmp(result.source, destination_path, shallow=False)
                     ),
+                    ai_reason=None,
                 )
             )
 
@@ -217,6 +231,7 @@ class DownloadsOrganizer:
         only: str | None = None,
         *,
         clean_empty: bool = False,
+        ai: bool = False,
     ) -> list[MoveResult]:
         """
         Move files and folders into their category directories.
@@ -226,7 +241,7 @@ class DownloadsOrganizer:
         organize a single category and leave everything else untouched.
         """
 
-        move_results = self.plan_moves(only=only)
+        move_results = self.plan_moves(only=only, ai=ai)
 
         for move in move_results:
             if move.duplicate:

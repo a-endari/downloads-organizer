@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import platform
+import json
 import subprocess
 from pathlib import Path
 
@@ -11,6 +12,10 @@ class AppleIntelligenceStatus:
     def __init__(self, available: bool, reason: str | None = None) -> None:
         self.available = available
         self.reason = reason
+
+
+class AppleIntelligenceError(RuntimeError):
+    """A safe, user-facing Apple Intelligence failure."""
 
 
 def _helper_candidates() -> list[Path]:
@@ -45,3 +50,46 @@ def check_apple_intelligence() -> AppleIntelligenceStatus:
     if output.startswith("unavailable:"):
         return AppleIntelligenceStatus(False, output.removeprefix("unavailable:"))
     return AppleIntelligenceStatus(False, "Apple Intelligence availability is unknown")
+
+
+def suggest_file_action(
+    filename: str,
+    categories: list[str],
+) -> dict[str, object]:
+    """Ask the local helper for a category and filename suggestion."""
+    helper = next((path for path in _helper_candidates() if path.is_file()), None)
+    if helper is None:
+        raise AppleIntelligenceError("Apple Intelligence helper is not installed")
+
+    request = json.dumps({"filename": filename, "categories": categories})
+    try:
+        result = subprocess.run(
+            [str(helper), "--request"], input=request + "\n", capture_output=True,
+            text=True, timeout=30, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise AppleIntelligenceError("Apple Intelligence request failed") from error
+
+    output = result.stdout.strip()
+    if output.startswith("```"):
+        lines = output.splitlines()
+        output = "\n".join(lines[1:-1]).strip()
+    try:
+        response = json.loads(output)
+    except json.JSONDecodeError as error:
+        raise AppleIntelligenceError("Apple Intelligence returned invalid data") from error
+    if result.returncode != 0 or "error" in response:
+        raise AppleIntelligenceError(str(response.get("error", "model request failed")))
+
+    category = response.get("category")
+    proposed_name = response.get("proposed_name")
+    confidence = response.get("confidence")
+    if not isinstance(category, str) or category not in categories:
+        raise AppleIntelligenceError("Apple Intelligence returned an invalid category")
+    if not isinstance(proposed_name, str) or not proposed_name.strip():
+        raise AppleIntelligenceError("Apple Intelligence returned an invalid filename")
+    if not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
+        raise AppleIntelligenceError("Apple Intelligence returned an invalid confidence")
+    if Path(proposed_name).name != proposed_name:
+        raise AppleIntelligenceError("Apple Intelligence returned an unsafe filename")
+    return response

@@ -162,12 +162,12 @@ def handle_organize(
         )
 
     if dry_run:
-        move_results = organizer.plan_moves(only=only)
+        move_results = organizer.plan_moves(only=only, ai=ai)
         empty_directories = (
             organizer.empty_category_directories(only=only) if clean_empty else []
         )
     else:
-        move_results = organizer.organize(only=only)
+        move_results = organizer.organize(only=only, ai=ai)
         empty_directories = (
             organizer.clean_empty_category_directories(only=only) if clean_empty else []
         )

@@ -11,6 +11,11 @@ struct DLOFoundationModel {
             return
         }
 
+        if CommandLine.arguments.contains("--request") {
+            await handleRequest(model)
+            return
+        }
+
         print("macOS Foundation Models check")
         printAvailability(model)
 
@@ -36,6 +41,43 @@ struct DLOFoundationModel {
         } catch {
             print("model test failed: \(error)")
             exit(1)
+        }
+    }
+
+    private static func handleRequest(_ model: SystemLanguageModel) async {
+        guard model.isAvailable else {
+            print("{\"error\":\"model unavailable\"}")
+            exit(2)
+        }
+
+        guard let line = readLine(), let request = try? JSONSerialization.jsonObject(
+            with: Data(line.utf8)
+        ) as? [String: Any],
+        let filename = request["filename"] as? String,
+        let categories = request["categories"] as? [String] else {
+            print("{\"error\":\"invalid request\"}")
+            exit(3)
+        }
+
+        let categoryList = categories.joined(separator: ", ")
+        let session = LanguageModelSession(instructions: """
+            You suggest safe filenames and categories for downloaded files.
+            Return exactly one compact JSON object with these string/number fields:
+            category, proposed_name, confidence, reason.
+            category must be one of the allowed categories. Keep the extension.
+            Never include markdown or extra text.
+            """)
+
+        do {
+            let response = try await session.respond(to: """
+                Filename: \(filename)
+                Allowed categories: \(categoryList)
+                Return a cleaned filename and the best category.
+                """)
+            print(response.content)
+        } catch {
+            print("{\"error\":\"model request failed\"}")
+            exit(4)
         }
     }
 
