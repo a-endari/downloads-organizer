@@ -214,3 +214,27 @@ def test_organize_multiple_files(tmp_path: Path) -> None:
     assert (tmp_path / "Documents" / "report.pdf").exists()
     assert (tmp_path / "Pictures" / "photo.jpg").exists()
     assert (tmp_path / "Music" / "song.mp3").exists()
+
+
+def test_ai_organize_uses_category_and_proposed_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "lecture-final.pdf"
+    source.write_bytes(b"lecture")
+    config = Config()
+
+    monkeypatch.setattr(
+        "downloads_organizer.organizer.suggest_file_action",
+        lambda filename, categories: {
+            "category": "document",
+            "proposed_name": "Machine Learning Lecture.pdf",
+            "confidence": 0.95,
+            "reason": "lecture document",
+        },
+    )
+
+    moves = DownloadsOrganizer(tmp_path, config=config).organize(ai=True)
+
+    assert not source.exists()
+    assert (tmp_path / "Documents" / "Machine Learning Lecture.pdf").exists()
+    assert moves[0].destination.name == "Machine Learning Lecture.pdf"
