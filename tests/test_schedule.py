@@ -47,6 +47,12 @@ def test_organize_argv_includes_directory_and_clean_empty() -> None:
     assert "--clean-empty" in argv
 
 
+def test_organize_argv_includes_ai_when_enabled() -> None:
+    spec = ScheduleSpec(mode="on_login", ai=True)
+
+    assert "--ai" in _organize_argv(spec)
+
+
 def test_shell_join_quotes_paths_with_spaces() -> None:
     joined = _shell_join(["dlo", "organize", "/tmp/My Downloads"])
     assert (

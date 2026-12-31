@@ -27,6 +27,7 @@ class ScheduleSpec:
     time: str | None = None  # "HH:MM" when mode == "daily"
     directory: Path | None = None
     clean_empty: bool = False
+    ai: bool = False
 
     def validate(self) -> None:
         if self.mode not in {"daily", "on_login"}:
@@ -71,6 +72,8 @@ def _organize_argv(spec: ScheduleSpec) -> list[str]:
         cmd.append(str(spec.directory.expanduser()))
     if spec.clean_empty:
         cmd.append("--clean-empty")
+    if spec.ai:
+        cmd.append("--ai")
     return cmd
 
 

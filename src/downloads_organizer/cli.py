@@ -392,12 +392,14 @@ def handle_schedule(args: argparse.Namespace) -> None:
                     time=args.daily,
                     directory=directory,
                     clean_empty=args.clean_empty,
+                    ai=args.ai,
                 )
             else:
                 spec = ScheduleSpec(
                     mode="on_login",
                     directory=directory,
                     clean_empty=args.clean_empty,
+                    ai=args.ai,
                 )
 
             result = schedule_enable(spec)
@@ -750,6 +752,11 @@ def run() -> int:
         "--clean-empty",
         action="store_true",
         help="Also remove empty category folders after each scheduled run.",
+    )
+    schedule_enable_parser.add_argument(
+        "--ai",
+        action="store_true",
+        help="Use an available local AI provider during scheduled runs.",
     )
 
     schedule_sub.add_parser("disable", help="Remove the installed schedule.")
