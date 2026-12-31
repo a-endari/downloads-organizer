@@ -23,6 +23,7 @@
 - [What Gets Sorted](#what-gets-sorted)
 - [Installation](#-installation)
 - [Quick Start](#-quick-start)
+- [Optional Offline AI](#-optional-offline-ai)
 - [Configuration](#configuration)
 - [Privacy & Philosophy](#privacy--philosophy)
 - [Releases](#releases)
@@ -46,7 +47,7 @@ I built this because my own Downloads folder was a mess — hundreds of PDFs, sc
 
 - **Just works** — one command: `dlo organize`
 - **Feels at home in the terminal** — clear summaries and previews, with no background daemon
-- **Respects my privacy** — zero network calls, zero telemetry, zero AI
+  - **Respects my privacy** — zero network calls, zero telemetry, and optional local AI only
 - **Handles macOS apps correctly** — treats `.app` bundles as single files
 - **Lets me customize** — simple TOML config when I want it, sensible defaults when I don't
 
@@ -189,6 +190,54 @@ dlo schedule status
 dlo schedule show
 dlo schedule disable
 ```
+
+## 🧠 Optional Offline AI
+
+On supported Apple Intelligence Macs, DLO can use Apple’s on-device Foundation
+Model to improve ambiguous categorization and suggest meaningful filenames.
+
+The feature is:
+
+- **Optional:** normal organization never invokes AI.
+- **Offline:** requests go to the on-device Apple Foundation Model through the
+  local Swift helper; no cloud API is contacted.
+- **Free:** there is no API key, subscription, usage meter, or third-party model
+  service.
+- **Safe by design:** existing rules remain the fallback, dry-run is available,
+  file extensions are protected, collisions do not overwrite files, and low-
+  confidence or invalid suggestions are skipped.
+
+Check availability:
+
+```bash
+dlo ai status
+```
+
+Preview selective AI assistance:
+
+```bash
+dlo organize --ai --dry-run
+```
+
+Use AI for every file explicitly (slower):
+
+```bash
+dlo organize --ai-all --dry-run
+```
+
+The default `--ai` mode asks AI only about ambiguous, generic, unknown, or
+evidence-rich filenames. It may use local file metadata, file signatures, and
+available first-page PDF text. It does not send content over the network.
+
+Schedules can opt in as well:
+
+```bash
+dlo schedule enable --daily 09:00 --ai
+```
+
+Apple Foundation Models are not available on Windows or Linux. On unsupported
+systems, normal rule-based organization remains available and AI is not
+advertised or scheduled.
 
 ---
 

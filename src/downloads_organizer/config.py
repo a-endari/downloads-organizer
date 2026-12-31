@@ -181,6 +181,7 @@ class Config:
     categories: dict[str, str] = field(default_factory=Category.default_categories)
     rules: RulesConfig = field(default_factory=RulesConfig)
     truncate_length: int = 45
+    ai_confidence_threshold: float = 0.75
 
     ignored_files: set[str] = field(
         default_factory=DEFAULT_IGNORED_FILES.copy,
@@ -209,6 +210,10 @@ def load_config(path: Path | None = None) -> Config:
     ).expanduser()
 
     truncate_length = general.get("truncate_length", 45)
+    ai_config = data.get("ai", {})
+    ai_confidence_threshold = float(ai_config.get("confidence_threshold", 0.75))
+    if not 0 <= ai_confidence_threshold <= 1:
+        raise ValueError("AI confidence_threshold must be between 0 and 1")
 
     categories = _load_categories(data)
     rules = _load_rules(data, categories)
@@ -225,6 +230,7 @@ def load_config(path: Path | None = None) -> Config:
         categories=categories,
         rules=rules,
         truncate_length=truncate_length,
+        ai_confidence_threshold=ai_confidence_threshold,
         ignored_files=ignored_files,
         ignored_directories=ignored_directories,
     )

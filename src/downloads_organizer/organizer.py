@@ -166,8 +166,11 @@ class DownloadsOrganizer:
                     ):
                         raise AppleIntelligenceError("file changed during AI analysis")
                     suggestion_confidence = float(suggestion["confidence"])
-                    if suggestion_confidence < 0.75:
-                        raise AppleIntelligenceError("AI confidence below 0.75")
+                    if suggestion_confidence < self.config.ai_confidence_threshold:
+                        raise AppleIntelligenceError(
+                            "AI confidence below "
+                            f"{self.config.ai_confidence_threshold:.2f}"
+                        )
                     category = str(suggestion["category"])
                     proposed_name = str(suggestion["proposed_name"])
                     confidence = suggestion_confidence

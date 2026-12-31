@@ -560,6 +560,7 @@ def _print_config(config: Config, config_path: Path) -> None:
     general = Text.assemble(
         (f"Downloads directory: {config.downloads_directory}\n", ""),
         (f"Filename truncation: {config.truncate_length} characters", ""),
+        (f"AI confidence threshold: {config.ai_confidence_threshold:.2f}", ""),
     )
     console.print(
         Panel(general, title="General Settings", border_style="blue", expand=False)

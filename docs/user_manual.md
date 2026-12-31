@@ -11,6 +11,7 @@ Downloads Organizer is engineered around absolute reliability, transparency, and
 - **Small, deliberate dependency footprint:** Rich formats terminal output. File classification and file operations use Python’s standard library (`shutil`, `pathlib`, `argparse`, `tomllib`, etc.); Rich does not make file decisions.
 - **Deterministic Rules:** Uses explicit rules (extensions, exact names, glob patterns, and regular expressions) rather than unpredictable heuristics.
 - **100% Offline & Private:** Zero network telemetry or cloud API dependencies; all file operations execute locally on your machine.
+- **Optional Apple Intelligence:** On supported Macs, `--ai` can use Apple’s on-device Foundation Model locally. It is free, requires no API key, and is never invoked unless explicitly enabled.
 - **Bundle-Aware:** Automatically treats system directory packages (such as macOS `.app`, `.bundle`, or `.framework`) as single files rather than treating them as folders to be unpacked or sorted internally.
 
 ---
@@ -74,6 +75,27 @@ only to actual organize runs.
 
 - `--clean-empty`: Cleans up empty category directories post-organization (or during a dry-run preview) while respecting `--only` filters.
 
+- `--ai`: Uses the available local Apple Foundation Model only for ambiguous or generic files. It can use safe local metadata and optional first-page PDF text to suggest a category and meaningful filename.
+
+- `--ai-all`: Sends every file through the local model. This is slower and is intended for explicit experimentation.
+
+AI suggestions are always validated. Existing rules are the fallback; invalid,
+unsafe, low-confidence, or conflicting suggestions are skipped. Extensions are
+preserved, files are not overwritten, and `--dry-run` previews all proposed
+changes.
+
+#### `ai status`
+
+Checks whether Apple’s on-device Foundation Model is available without making a
+generation request:
+
+```bash
+dlo ai status
+```
+
+The Apple AI provider is macOS-only. Windows and Linux continue to support the
+normal deterministic organizer.
+
 #### `config [options]`
 
 Manages configuration file generation and editing.
@@ -102,6 +124,8 @@ downloads-organizer schedule disable
 
 Use `--clean-empty` with `enable` to remove empty category directories after a
 scheduled organize run. Daily times use 24-hour `HH:MM` notation.
+Use `--ai` to opt into local Apple AI, or `--ai-all` for every file. AI schedule
+installation is rejected when Apple Intelligence is unavailable.
 
 ---
 

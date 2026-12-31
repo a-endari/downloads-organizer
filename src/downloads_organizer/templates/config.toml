@@ -15,6 +15,12 @@ downloads_directory = "~/Downloads"
 # shortened in the middle. Set to 0 to disable truncation.
 truncate_length = 45
 
+# Optional offline AI settings. AI is never used unless `dlo organize --ai`
+# or `--ai-all` is explicitly supplied.
+[ai]
+# Suggestions below this confidence fall back to deterministic rules.
+confidence_threshold = 0.75
+
 # Categories determine where files are moved.
 #
 # The key (e.g. "documents") is the stable internal name used by rules.
