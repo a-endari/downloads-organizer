@@ -113,9 +113,10 @@ def collect_file_context(path: Path) -> dict[str, Any]:
             context["detected_format"] = "mp3"
     except OSError:
         pass
-    birthtime = getattr(stat, "st_birthtime", None)
-    if birthtime is not None:
-        context["created_at"] = _iso_timestamp(birthtime)
+    # macOS exposes birth time directly; on Unix, ctime is the closest
+    # portable creation/status timestamp available from os.stat().
+    birthtime = getattr(stat, "st_birthtime", stat.st_ctime)
+    context["created_at"] = _iso_timestamp(birthtime)
     context.update(_spotlight_metadata(path))
     first_page_text = _first_page_text(path)
     if first_page_text:
