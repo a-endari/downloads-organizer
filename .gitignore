@@ -87,3 +87,6 @@ test/
 
 # My custom rules for flake8 (line lenght limit 120)
 .flake8
+
+# Swift Package Manager build artifacts
+native/**/.build/

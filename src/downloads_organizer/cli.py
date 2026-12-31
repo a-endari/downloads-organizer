@@ -19,6 +19,7 @@ from downloads_organizer.config import (
 
 from .models import MoveResult
 from .organizer import DownloadsOrganizer
+from .apple_intelligence import check_apple_intelligence
 from .schedule import ScheduleSpec
 from .schedule import disable as schedule_disable
 from .schedule import enable as schedule_enable
@@ -65,6 +66,12 @@ def handle_stats(directory: Path) -> None:
         category_counts[result.category] = category_counts.get(result.category, 0) + 1
 
     console = Console()
+    ai_status = check_apple_intelligence()
+    if ai_status.available:
+        console.print(
+            "[cyan]Offline AI available:[/cyan] use [bold]dlo organize --ai[/bold] "
+            "for Apple Intelligence suggestions."
+        )
     count = len(results)
     noun = "file" if count == 1 else "files"
 
@@ -137,9 +144,22 @@ def handle_organize(
     verbose: bool,
     only: str | None = None,
     clean_empty: bool = False,
+    ai: bool = False,
 ) -> None:
     organizer = get_organizer(directory)
     console = Console()
+
+    ai_status = check_apple_intelligence()
+    if ai:
+        if not ai_status.available:
+            reason = ai_status.reason or "Apple Intelligence is unavailable"
+            console.print(f"[yellow]AI unavailable:[/yellow] {reason}")
+            return
+    elif ai_status.available:
+        console.print(
+            "[cyan]Offline AI available:[/cyan] use [bold]dlo organize --ai[/bold] "
+            "for local AI suggestions."
+        )
 
     if dry_run:
         move_results = organizer.plan_moves(only=only)
@@ -625,6 +645,12 @@ def run() -> int:
     )
 
     organize_parser.add_argument(
+        "--ai",
+        action="store_true",
+        help="Use an available local AI provider for ambiguous categories and names.",
+    )
+
+    organize_parser.add_argument(
         "-v",
         "--verbose",
         action="store_true",
@@ -725,6 +751,7 @@ def run() -> int:
                 verbose=args.verbose,
                 only=only,
                 clean_empty=args.clean_empty,
+                ai=args.ai,
             )
 
         elif args.command == "config":
