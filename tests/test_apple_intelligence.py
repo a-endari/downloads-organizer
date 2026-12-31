@@ -16,6 +16,16 @@ def test_check_is_unavailable_off_macos(monkeypatch: pytest.MonkeyPatch) -> None
     assert status.reason == "Apple Intelligence is only available on macOS"
 
 
+def test_configured_helper_is_checked_first(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    configured = tmp_path / "configured-helper"
+    configured.touch()
+    monkeypatch.setenv("DLO_FOUNDATION_MODEL_HELPER", str(configured))
+
+    assert ai._helper_candidates()[0] == configured
+
+
 def test_suggestion_accepts_markdown_wrapped_json(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import platform
 import json
+import os
 import subprocess
 import unicodedata
 from pathlib import Path
@@ -21,8 +22,19 @@ class AppleIntelligenceError(RuntimeError):
 
 def _helper_candidates() -> list[Path]:
     project_root = Path(__file__).resolve().parents[2]
-    helper = project_root / "native" / "dlo-foundation-model" / ".build" / "debug" / "dlo-foundation-model"
-    return [helper]
+    package_dir = project_root / "native" / "dlo-foundation-model"
+    candidates: list[Path] = []
+    configured = os.environ.get("DLO_FOUNDATION_MODEL_HELPER")
+    if configured:
+        candidates.append(Path(configured).expanduser())
+    candidates.extend(
+        [
+            package_dir / ".build" / "release" / "dlo-foundation-model",
+            package_dir / ".build" / "debug" / "dlo-foundation-model",
+            Path(__file__).resolve().parent / "dlo-foundation-model",
+        ]
+    )
+    return candidates
 
 
 def check_apple_intelligence() -> AppleIntelligenceStatus:
