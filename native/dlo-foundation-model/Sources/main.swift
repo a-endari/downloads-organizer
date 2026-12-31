@@ -64,10 +64,27 @@ struct DLOFoundationModel {
         let contextJSON = (try? JSONSerialization.data(withJSONObject: context))
             .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
         let session = LanguageModelSession(instructions: """
-            You suggest safe filenames and categories for downloaded files.
+            You are a conservative file librarian. Classify downloaded files and suggest
+            a meaningful filename only when the evidence supports one.
             Return exactly one compact JSON object with these string/number fields:
             category, proposed_name, confidence, reason.
-            category must be one of the allowed categories. Keep the extension.
+            category must be one of the allowed categories.
+            Keep the original extension exactly, including its case. Never add, remove,
+            or change an extension. Never invent a title, author, date, customer, place,
+            version, or document type.
+            Use extracted text, embedded metadata, and clear filename evidence. If those
+            do not support a better name, return the original filename unchanged.
+            Do not rename source code, configuration, README, license, temporary, hash-
+            named, camera-generated, or generic files merely to normalize separators,
+            capitalization, or words like final/copy/download.
+            For documents with reliable title text, use a concise human-readable title;
+            retain meaningful dates, versions, or identifiers only when present in the
+            evidence. For media, keep the original name unless embedded metadata gives a
+            reliable title. Use spaces and normal title casing only for evidence-backed
+            names, and never make a guess look factual.
+            Examples: "final_final_v7.pdf" -> "final_final_v7.pdf" when no content is
+            available; a PDF whose first page clearly says "Quarterly Business Review
+            Q1 2024" may become "Quarterly Business Review Q1 2024.pdf".
             Use the supplied metadata only as supporting evidence. Never invent facts.
             Never include markdown or extra text.
             """)
@@ -77,7 +94,8 @@ struct DLOFoundationModel {
                 Filename: \(filename)
                 Allowed categories: \(categoryList)
                 Available metadata (JSON): \(contextJSON)
-                Return a cleaned filename and the best category.
+                Decide the category and proposed filename conservatively. Return the
+                original filename unchanged unless a better name is directly supported.
                 """)
             print(response.content)
         } catch {
