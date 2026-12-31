@@ -18,6 +18,7 @@ from downloads_organizer.config import (
 )
 
 from .models import MoveResult
+from .apple_intelligence import AppleIntelligenceError
 from .organizer import DownloadsOrganizer
 from .apple_intelligence import check_apple_intelligence
 from .schedule import ScheduleSpec
@@ -153,8 +154,7 @@ def handle_organize(
     if ai:
         if not ai_status.available:
             reason = ai_status.reason or "Apple Intelligence is unavailable"
-            console.print(f"[yellow]AI unavailable:[/yellow] {reason}")
-            return
+            raise AppleIntelligenceError(reason)
     elif ai_status.available:
         console.print(
             "[cyan]Offline AI available:[/cyan] use [bold]dlo organize --ai[/bold] "
@@ -760,7 +760,7 @@ def run() -> int:
         elif args.command == "schedule":
             handle_schedule(args)
 
-    except (FileNotFoundError, NotADirectoryError) as error:
+    except (AppleIntelligenceError, FileNotFoundError, NotADirectoryError) as error:
         Console(stderr=True).print(
             Panel(
                 Text(str(error)),
