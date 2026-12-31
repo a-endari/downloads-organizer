@@ -54,6 +54,21 @@ downloads_directory = "~/Downloads"
 truncate_length = 45
 ```
 
+### Optional Offline AI Settings
+
+AI is disabled unless `dlo organize --ai` or `--ai-all` is explicitly used.
+These settings do not enable AI by themselves.
+
+```toml
+[ai]
+# Suggestions below this value fall back to deterministic rules.
+confidence_threshold = 0.75
+```
+
+The Apple provider is local, free, and offline. No API key or cloud account is
+used. The setting is a safety threshold, not a promise that the model's
+confidence is statistically calibrated.
+
 ---
 
 ### Categories

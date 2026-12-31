@@ -1,4 +1,6 @@
 import argparse
+import shutil
+import subprocess
 import sys
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -6,6 +8,13 @@ from pathlib import Path
 from rich import box
 from rich.console import Console
 from rich.panel import Panel
+from rich.progress import (
+    BarColumn,
+    Progress,
+    SpinnerColumn,
+    TextColumn,
+    TimeRemainingColumn,
+)
 from rich.table import Table
 from rich.text import Text
 
@@ -17,6 +26,7 @@ from downloads_organizer.config import (
     load_config,
 )
 
+from .apple_intelligence import AppleIntelligenceError, check_apple_intelligence
 from .models import MoveResult
 from .organizer import DownloadsOrganizer
 from .schedule import ScheduleSpec
@@ -35,6 +45,29 @@ def get_organizer(directory: Path) -> DownloadsOrganizer:
 
     config = load_config()
     return DownloadsOrganizer(directory, config=config)
+
+
+def _nerd_font_icons() -> dict[str, str]:
+    """Use Nerd Font glyphs when the terminal host reports one installed."""
+    fc_list = shutil.which("fc-list")
+    if fc_list:
+        try:
+            fonts = subprocess.run(
+                [fc_list], capture_output=True, text=True, timeout=2, check=False
+            ).stdout.casefold()
+            if "nerd font" in fonts or "powerline" in fonts:
+                return {
+                    "folder": "\uf07b", "compass": "\uf05b", "spark": "\uf005",
+                    "brain": "\uf4a3", "gear": "\uf013", "shield": "\uf132",
+                    "chart": "\uf080", "test": "\uf00c",
+                }
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    return {
+        "folder": "[folder]", "compass": "[path]", "spark": "[examples]",
+        "brain": "[ai]", "gear": "[config]", "shield": "[safe]",
+        "chart": "[stats]", "test": "[preview]",
+    }
 
 
 def truncate_filename(name: str, max_length: int = 45) -> str:
@@ -65,20 +98,31 @@ def handle_stats(directory: Path) -> None:
         category_counts[result.category] = category_counts.get(result.category, 0) + 1
 
     console = Console()
+    icons = _nerd_font_icons()
+    ai_status = check_apple_intelligence()
     count = len(results)
     noun = "file" if count == 1 else "files"
+    resolved_directory = str(directory.expanduser().resolve())
+    summary = f"{count} {noun} · SAFE · LOCAL · DETERMINISTIC"
+    title = f"{icons['chart']} DLO · STATS"
+    # Keep the summary panel comfortable to read.  Rich otherwise sizes it
+    # only from the path, which makes short paths look cramped.
+    panel_width = min(
+        console.width - 2,
+        max(44, len(resolved_directory) + 4, len(summary) + 4, len(title) + 4),
+    )
 
     console.print(
         Panel(
-            Text(str(directory.expanduser().resolve()), style="dim"),
-            title="[bold cyan]DLO[/bold cyan] [dim]·[/dim] [bold]STATS[/bold]",
-            subtitle=Text.assemble(
-                (f"{count} {noun}", "bold"),
-                (" · ", "dim"),
-                ("SAFE · LOCAL · DETERMINISTIC", "dim"),
+            Text.assemble(
+                (resolved_directory, "dim"),
+                ("\n", ""),
+                (summary, "dim"),
             ),
+            title=f"[bold cyan]{icons['chart']} DLO[/bold cyan] [dim]·[/dim] [bold]STATS[/bold]",
             border_style="cyan",
             expand=False,
+            width=panel_width,
         )
     )
 
@@ -110,6 +154,23 @@ def handle_stats(directory: Path) -> None:
     console.print(
         "\n[dim]Preview changes with[/dim] [bold]dlo organize --dry-run[/bold]"
     )
+    if ai_status.available:
+        console.print(
+            "[cyan]Offline AI available:[/cyan] use [bold]dlo organize --ai[/bold] "
+            "for Apple Intelligence suggestions."
+        )
+
+
+def handle_ai_status() -> None:
+    """Display local AI availability without making a model request."""
+    status = check_apple_intelligence()
+    if status.available:
+        Console().print("[green]Apple offline AI is available.[/green]")
+    else:
+        Console().print(
+            f"[yellow]Apple offline AI is unavailable:[/yellow] "
+            f"{status.reason or 'unknown reason'}"
+        )
 
 
 def resolve_category(value: str, categories: dict[str, str]) -> str:
@@ -137,31 +198,82 @@ def handle_organize(
     verbose: bool,
     only: str | None = None,
     clean_empty: bool = False,
+    ai: bool = False,
+    ai_all: bool = False,
 ) -> None:
     organizer = get_organizer(directory)
     console = Console()
+    icons = _nerd_font_icons()
 
-    if dry_run:
-        move_results = organizer.plan_moves(only=only)
-        empty_directories = (
-            organizer.empty_category_directories(only=only) if clean_empty else []
+    ai_status = check_apple_intelligence()
+    ai = ai or ai_all
+    if ai:
+        if not ai_status.available:
+            reason = ai_status.reason or "Apple Intelligence is unavailable"
+            raise AppleIntelligenceError(reason)
+    elif ai_status.available:
+        console.print(
+            "[cyan]Offline AI available:[/cyan] use [bold]dlo organize --ai[/bold] "
+            "for local AI suggestions."
         )
+
+    def run_organization(progress_callback=None):
+        if dry_run:
+            moves = organizer.plan_moves(
+                only=only, ai=ai, ai_all=ai_all, progress=progress_callback
+            )
+        else:
+            moves = organizer.organize(
+                only=only, ai=ai, ai_all=ai_all, progress=progress_callback
+            )
+        removed = organizer.empty_category_directories(only=only) if clean_empty else []
+        if not dry_run and clean_empty:
+            removed = organizer.clean_empty_category_directories(only=only)
+        return moves, removed
+
+    if ai:
+        with Progress(
+            SpinnerColumn(),
+            TextColumn("[progress.description]{task.description}"),
+            BarColumn(),
+            TextColumn("{task.completed}/{task.total}"),
+            TimeRemainingColumn(),
+            console=console,
+        ) as progress:
+            task_id = progress.add_task("Preparing AI suggestions", total=None)
+
+            def update_progress(done: int, total: int, path: Path) -> None:
+                progress.update(
+                    task_id,
+                    total=total,
+                    completed=done,
+                    description=f"AI: {path.name}",
+                )
+
+            move_results, empty_directories = run_organization(update_progress)
     else:
-        move_results = organizer.organize(only=only)
-        empty_directories = (
-            organizer.clean_empty_category_directories(only=only) if clean_empty else []
-        )
+        move_results, empty_directories = run_organization()
 
     if not move_results and not empty_directories:
         console.print(
             Panel(
                 "No files or folders to organize.",
-                title="[bold green]All clear[/bold green]",
+                title=f"[bold green]{icons['test']} All clear[/bold green]",
                 border_style="green",
                 expand=False,
             )
         )
         return
+
+    for move in move_results:
+        if move.ai_error:
+            console.print(
+                f"[yellow]AI skipped {move.source.name}:[/yellow] "
+                f"{move.ai_error}; using existing rules."
+            )
+
+    ai_used = sum(move.confidence is not None for move in move_results)
+    ai_fallbacks = sum(move.ai_error is not None for move in move_results)
 
     duplicate_count = sum(move.duplicate for move in move_results)
     move_count = len(move_results) - duplicate_count
@@ -184,6 +296,8 @@ def handle_organize(
         noun = "folder" if count == 1 else "folders"
         verb = "to remove" if dry_run else "removed"
         summary_parts.append(f"{count} empty {noun} {verb}")
+    if ai:
+        summary_parts.append(f"AI analyzed {ai_used}, fallback {ai_fallbacks}")
 
     console.print(
         Panel(
@@ -242,6 +356,8 @@ def handle_organize(
                     )
                     actions.append(" → ", style="dim")
                     actions.append(destination_name, style=group_color)
+                if move.confidence is not None:
+                    actions.append(f"  [AI {move.confidence:.0%}]", style="dim")
 
             table.add_row(folder_label, actions)
 
@@ -323,6 +439,13 @@ def handle_schedule(args: argparse.Namespace) -> None:
 
     try:
         if action == "enable":
+            if args.ai or args.ai_all:
+                ai_status = check_apple_intelligence()
+                if not ai_status.available:
+                    raise ValueError(
+                        "Cannot enable an AI schedule: "
+                        f"{ai_status.reason or 'Apple Intelligence is unavailable'}."
+                    )
             if args.daily and args.on_login:
                 raise ValueError("Use either --daily HH:MM or --on-login, not both.")
             if not args.daily and not args.on_login:
@@ -338,12 +461,16 @@ def handle_schedule(args: argparse.Namespace) -> None:
                     time=args.daily,
                     directory=directory,
                     clean_empty=args.clean_empty,
+                    ai=args.ai,
+                    ai_all=args.ai_all,
                 )
             else:
                 spec = ScheduleSpec(
                     mode="on_login",
                     directory=directory,
                     clean_empty=args.clean_empty,
+                    ai=args.ai,
+                    ai_all=args.ai_all,
                 )
 
             result = schedule_enable(spec)
@@ -474,6 +601,7 @@ def _print_config(config: Config, config_path: Path) -> None:
     general = Text.assemble(
         (f"Downloads directory: {config.downloads_directory}\n", ""),
         (f"Filename truncation: {config.truncate_length} characters", ""),
+        (f"AI confidence threshold: {config.ai_confidence_threshold:.2f}", ""),
     )
     console.print(
         Panel(general, title="General Settings", border_style="blue", expand=False)
@@ -523,16 +651,31 @@ def run() -> int:
         package_version = "unknown"
 
     config = load_config()
+    ai_available = check_apple_intelligence().available
+    icons = _nerd_font_icons()
     parser = argparse.ArgumentParser(
         prog="downloads-organizer",
-        description="Safely organize and manage any Downloads folder.",
+        description=(
+            f"{icons['folder']} Safely organize and manage any folder.\n\n"
+            f"{icons['compass']} An optional directory path at the end of `organize` or `stats` "
+            "selects the folder to use. Otherwise, `downloads_directory` from "
+            "config.toml is used (default: your Downloads folder)."
+        ),
         epilog=(
-            "Examples:\n"
-            "  downloads-organizer\n"
-            "  downloads-organizer stats\n"
-            "  downloads-organizer organize --dry-run\n"
-            "  downloads-organizer organize --verbose\n"
-            "  downloads-organizer config --edit\n"
+            f"{icons['spark']} Examples:\n"
+            f"  downloads-organizer                         # {icons['folder']} configured default\n"
+            f"  downloads-organizer stats ~/Desktop/Incoming # {icons['chart']} inspect any folder\n"
+            "  downloads-organizer organize --dry-run ~/Desktop/Incoming\n"
+            "  downloads-organizer organize --verbose /path/to/any-folder\n"
+            + (f"  downloads-organizer ai status               # {icons['brain']} check local AI\n" if ai_available else "")
+            + f"  downloads-organizer config -e               # {icons['gear']} edit settings\n"
+            "\n"
+            f"{icons['gear']} Set the default folder in config.toml through `dlo config -e`:\n"
+            "  [general]\n"
+            "  downloads_directory = \"~/Downloads\"\n"
+            "\n"
+            f"{icons['shield']} Normal organization is local and rule-based.\n"
+            + ("   AI is optional and runs offline on supported Apple Intelligence Macs." if ai_available else "   AI options are hidden until a supported local provider is available.")
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -591,16 +734,28 @@ def run() -> int:
         nargs="?",
         type=Path,
         default=config.downloads_directory,
-        help="Directory to analyze (defaults to your Downloads folder.)",
+        help=(
+            "Directory to analyze (default: downloads_directory from config.toml, "
+            "which defaults to your Downloads folder.)"
+        ),
     )
+
+    if ai_available:
+        ai_parser = subparser.add_parser(
+            "ai",
+            help=f"{icons['brain']} Check availability of local AI providers.",
+        )
+        ai_subparser = ai_parser.add_subparsers(dest="ai_action", required=True)
+        ai_subparser.add_parser("status", help="Check Apple offline AI availability.")
 
     organize_parser = subparser.add_parser(
         "organize",
         help="Organize files into category folders.",
         description=(
-            "Organize files and folders in a Downloads directory "
-            "according to your configured rules.\n\n"
-            "Use --dry-run to preview changes without modifying anything."
+            f"{icons['folder']} Organize files and folders in any directory according to your "
+            "configured rules. The optional directory path may appear at the "
+            "end of the command and overrides the configured default.\n\n"
+            f"{icons['test']} Use --dry-run to preview changes without modifying anything."
         ),
     )
 
@@ -609,7 +764,10 @@ def run() -> int:
         nargs="?",
         type=Path,
         default=config.downloads_directory,
-        help="Directory to organize (defaults to your Downloads folder.)",
+        help=(
+            "Directory to organize (default: downloads_directory from config.toml, "
+            "which defaults to your Downloads folder.)"
+        ),
     )
 
     organize_parser.add_argument(
@@ -622,6 +780,24 @@ def run() -> int:
         "--dry-run",
         action="store_true",
         help="Preview every action without changing files or folders.",
+    )
+
+    organize_parser.add_argument(
+        "--ai",
+        action="store_true",
+        help=(
+            "Use an available local AI provider for ambiguous categories and names."
+            if ai_available else argparse.SUPPRESS
+        ),
+    )
+
+    organize_parser.add_argument(
+        "--ai-all",
+        action="store_true",
+        help=(
+            "Ask local AI about every file (slower; implies --ai)."
+            if ai_available else argparse.SUPPRESS
+        ),
     )
 
     organize_parser.add_argument(
@@ -691,6 +867,22 @@ def run() -> int:
         action="store_true",
         help="Also remove empty category folders after each scheduled run.",
     )
+    schedule_enable_parser.add_argument(
+        "--ai",
+        action="store_true",
+        help=(
+            "Use an available local AI provider during scheduled runs."
+            if ai_available else argparse.SUPPRESS
+        ),
+    )
+    schedule_enable_parser.add_argument(
+        "--ai-all",
+        action="store_true",
+        help=(
+            "Ask local AI about every file during scheduled runs."
+            if ai_available else argparse.SUPPRESS
+        ),
+    )
 
     schedule_sub.add_parser("disable", help="Remove the installed schedule.")
     schedule_sub.add_parser("status", help="Show whether a schedule is installed.")
@@ -703,6 +895,10 @@ def run() -> int:
     try:
         if args.command == "stats":
             handle_stats(args.directory)
+
+        elif args.command == "ai":
+            if args.ai_action == "status":
+                handle_ai_status()
 
         elif args.command == "organize":
             if args.dry_run and args.verbose:
@@ -725,6 +921,8 @@ def run() -> int:
                 verbose=args.verbose,
                 only=only,
                 clean_empty=args.clean_empty,
+                ai=args.ai or args.ai_all,
+                ai_all=args.ai_all,
             )
 
         elif args.command == "config":
@@ -733,7 +931,7 @@ def run() -> int:
         elif args.command == "schedule":
             handle_schedule(args)
 
-    except (FileNotFoundError, NotADirectoryError) as error:
+    except (AppleIntelligenceError, FileNotFoundError, NotADirectoryError) as error:
         Console(stderr=True).print(
             Panel(
                 Text(str(error)),

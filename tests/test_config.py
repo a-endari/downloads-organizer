@@ -146,3 +146,10 @@ def test_invalid_category_raises_value_error(
 
     with pytest.raises(ValueError, match="Unknown category"):
         config_module.load_config()
+
+
+def test_ai_confidence_threshold_is_loaded(tmp_path: Path) -> None:
+    config_path = tmp_path / "config.toml"
+    config_path.write_text("[ai]\nconfidence_threshold = 0.9\n", encoding="utf-8")
+
+    assert config_module.load_config(config_path).ai_confidence_threshold == 0.9

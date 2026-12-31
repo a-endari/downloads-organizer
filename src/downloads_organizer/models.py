@@ -40,6 +40,10 @@ class ScanResult:
 
     source: Path
     category: str
+    proposed_name: str | None = None
+    confidence: float | None = None
+    ai_reason: str | None = None
+    ai_error: str | None = None
 
 
 @dataclass(slots=True)
@@ -50,6 +54,9 @@ class MoveResult:
     destination: Path
     category: str
     duplicate: bool = False
+    ai_reason: str | None = None
+    confidence: float | None = None
+    ai_error: str | None = None
 
 
 @dataclass(slots=True, frozen=True)

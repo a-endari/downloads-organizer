@@ -1,10 +1,13 @@
 import filecmp
+import re
 import shutil
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
+from .apple_intelligence import AppleIntelligenceError, suggest_file_action
 from .config import Config, load_config
 from .constants import DEFAULT_IGNORED_FILE_SUFFIXES, DEFAULT_IGNORED_FILES
+from .file_context import collect_file_context
 from .models import Category, MoveResult, ScanResult
 from .rules import PACKAGE_EXTENSIONS, FileCategorizer
 
@@ -73,6 +76,22 @@ class DownloadsOrganizer:
         """Return True if a directory contains no meaningful user content."""
         return all(item.name in DEFAULT_IGNORED_FILES for item in directory.iterdir())
 
+    @staticmethod
+    def _should_use_ai(path: Path, category: str) -> bool:
+        """Use AI for unknown or plausibly ambiguous/generic filenames only."""
+        if category == Category.OTHER.key:
+            return True
+        stem = path.stem.casefold()
+        generic = (
+            "download", "untitled", "unknown", "copy", "scan", "screenshot",
+            "track", "recording", "lecture", "report", "invoice", "resume",
+            "manual", "proposal", "contract", "budget", "warranty", "receipt",
+            "letter", "meeting", "annual",
+        )
+        if any(token in stem for token in generic):
+            return True
+        return bool(re.fullmatch(r"[a-f0-9]{8,}|\d{8,}([_-]\d+)*", stem))
+
     def empty_category_directories(
         self,
         *,
@@ -109,27 +128,79 @@ class DownloadsOrganizer:
 
         return empty_directories
 
-    def scan(self) -> list[ScanResult]:
+    def scan(
+        self,
+        *,
+        ai: bool = False,
+        ai_all: bool = False,
+        progress: Callable[[int, int, Path], None] | None = None,
+    ) -> list[ScanResult]:
         """Scan the directory and return categorized files."""
 
         results: list[ScanResult] = []
 
-        for item in self._iter_files():
+        files = list(self._iter_files())
+        folders = list(self._iter_folders())
+        total = len(files) + len(folders)
+        processed = 0
+
+        for item in files:
             category = self.categorizer.get_category(item)
+            proposed_name = None
+            confidence = None
+            ai_error = None
+            ai_reason = None
+            if ai and (ai_all or self._should_use_ai(item, category)):
+                try:
+                    before = item.stat()
+                    suggestion = suggest_file_action(
+                        item.name,
+                        list(self.config.categories.keys()),
+                        collect_file_context(item),
+                    )
+                    after = item.stat()
+                    if (
+                        before.st_mtime_ns != after.st_mtime_ns
+                        or before.st_size != after.st_size
+                    ):
+                        raise AppleIntelligenceError("file changed during AI analysis")
+                    suggestion_confidence = float(suggestion["confidence"])
+                    if suggestion_confidence < self.config.ai_confidence_threshold:
+                        raise AppleIntelligenceError(
+                            "AI confidence below "
+                            f"{self.config.ai_confidence_threshold:.2f}"
+                        )
+                    category = str(suggestion["category"])
+                    proposed_name = str(suggestion["proposed_name"])
+                    confidence = suggestion_confidence
+                    ai_reason = str(suggestion.get("reason", ""))[:240] or None
+                except AppleIntelligenceError as error:
+                    ai_error = str(error)
 
             results.append(
                 ScanResult(
                     source=item,
                     category=category,
+                    proposed_name=proposed_name,
+                    confidence=confidence,
+                    ai_reason=ai_reason,
+                    ai_error=ai_error,
                 )
             )
-        for folder in self._iter_folders():
+            processed += 1
+            if progress is not None:
+                progress(processed, total, item)
+
+        for folder in folders:
             results.append(
                 ScanResult(
                     source=folder,
                     category=Category.OTHER_FOLDERS,
                 )
             )
+            processed += 1
+            if progress is not None:
+                progress(processed, total, folder)
         return results
 
     def _get_category_directory(self, category: str) -> Path:
@@ -145,7 +216,7 @@ class DownloadsOrganizer:
 
     def _get_destination_path(self, result: ScanResult) -> Path:
         destination = self._get_category_directory(result.category)
-        candidate = destination / result.source.name
+        candidate = destination / (result.proposed_name or result.source.name)
 
         if not candidate.exists():
             return candidate
@@ -159,8 +230,8 @@ class DownloadsOrganizer:
         ):
             return candidate
 
-        stem = result.source.stem
-        suffix = result.source.suffix
+        stem = Path(candidate.name).stem
+        suffix = Path(candidate.name).suffix
 
         counter = 1
 
@@ -176,6 +247,9 @@ class DownloadsOrganizer:
         self,
         *,
         only: str | None = None,
+        ai: bool = False,
+        ai_all: bool = False,
+        progress: Callable[[int, int, Path], None] | None = None,
     ) -> list[MoveResult]:
         """
         Work out where each file and folder would end up, without moving anything.
@@ -184,7 +258,7 @@ class DownloadsOrganizer:
         to it. Pass `only` to preview a single category in isolation.
         """
 
-        results = self.scan()
+        results = self.scan(ai=ai, ai_all=ai_all, progress=progress)
 
         move_results: list[MoveResult] = []
 
@@ -199,14 +273,14 @@ class DownloadsOrganizer:
                     destination=destination_path,
                     category=result.category,
                     duplicate=(
-                        destination_path
-                        == self._get_category_directory(result.category)
-                        / result.source.name
-                        and destination_path.exists()
+                        destination_path.exists()
                         and result.source.is_file()
                         and destination_path.is_file()
                         and filecmp.cmp(result.source, destination_path, shallow=False)
                     ),
+                    ai_reason=None,
+                    confidence=result.confidence,
+                    ai_error=result.ai_error,
                 )
             )
 
@@ -217,6 +291,9 @@ class DownloadsOrganizer:
         only: str | None = None,
         *,
         clean_empty: bool = False,
+        ai: bool = False,
+        ai_all: bool = False,
+        progress: Callable[[int, int, Path], None] | None = None,
     ) -> list[MoveResult]:
         """
         Move files and folders into their category directories.
@@ -226,7 +303,7 @@ class DownloadsOrganizer:
         organize a single category and leave everything else untouched.
         """
 
-        move_results = self.plan_moves(only=only)
+        move_results = self.plan_moves(only=only, ai=ai, ai_all=ai_all, progress=progress)
 
         for move in move_results:
             if move.duplicate:
