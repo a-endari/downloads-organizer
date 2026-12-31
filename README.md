@@ -1,6 +1,10 @@
 <div align="center">
 
-# 📂 Downloads Organizer
+<p align="center">
+  <img src="assets/github-header.svg" alt="Downloads Organizer — fast, private, offline file organization with quiet scheduling and optional Apple Intelligence" width="100%">
+</p>
+
+# Downloads Organizer
 
 > **My lightweight, privacy-first file organizer for any folder.**
 
@@ -14,9 +18,6 @@
 
 </div>
 
-<p align="center">
-  <img src="assets/github-header.svg" alt="Downloads Organizer — fast, private, offline file organization with quiet scheduling and optional Apple Intelligence" width="100%">
-</p>
 
 ---
 
