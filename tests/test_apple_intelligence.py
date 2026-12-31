@@ -45,6 +45,7 @@ def test_suggestion_accepts_markdown_wrapped_json(
         {"category": "unknown", "proposed_name": "x.pdf", "confidence": 1},
         {"category": "document", "proposed_name": "../x.pdf", "confidence": 1},
         {"category": "document", "proposed_name": "x.pdf", "confidence": 2},
+        {"category": "document", "proposed_name": "x\n.pdf", "confidence": 1},
     ],
 )
 def test_suggestion_rejects_unsafe_or_invalid_output(

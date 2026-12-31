@@ -5,6 +5,7 @@ from __future__ import annotations
 import platform
 import json
 import subprocess
+import unicodedata
 from pathlib import Path
 
 
@@ -92,4 +93,10 @@ def suggest_file_action(
         raise AppleIntelligenceError("Apple Intelligence returned an invalid confidence")
     if Path(proposed_name).name != proposed_name:
         raise AppleIntelligenceError("Apple Intelligence returned an unsafe filename")
+    if proposed_name in {".", ".."} or any(
+        unicodedata.category(character) == "Cc" for character in proposed_name
+    ):
+        raise AppleIntelligenceError("Apple Intelligence returned an unsafe filename")
+    if len(proposed_name) > 255:
+        raise AppleIntelligenceError("Apple Intelligence returned an excessively long filename")
     return response
