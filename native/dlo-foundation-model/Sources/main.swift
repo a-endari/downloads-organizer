@@ -68,7 +68,8 @@ struct DLOFoundationModel {
             a meaningful filename only when the evidence supports one.
             Return exactly one compact JSON object with these string/number fields:
             category, proposed_name, confidence, reason.
-            category must be one of the allowed categories.
+            category must be exactly one of the allowed category keys, preserving
+            spelling. Do not return a display label such as "Code Files"; return "code".
             Keep the original extension exactly, including its case. Never add, remove,
             or change an extension. Never invent a title, author, date, customer, place,
             version, or document type.

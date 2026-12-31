@@ -51,6 +51,30 @@ def test_suggestion_accepts_markdown_wrapped_json(
     )["category"] == "document"
 
 
+def test_suggestion_normalizes_known_category_display_label(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    helper = tmp_path / "helper"
+    helper.touch()
+    monkeypatch.setattr(ai, "_helper_candidates", lambda: [helper])
+    payload = {
+        "category": "Code Files",
+        "proposed_name": "script.py",
+        "confidence": 1,
+    }
+    monkeypatch.setattr(
+        ai.subprocess,
+        "run",
+        lambda *args, **kwargs: subprocess.CompletedProcess(
+            args, 0, json.dumps(payload), ""
+        ),
+    )
+
+    result = ai.suggest_file_action("script.py", ["document", "code"])
+
+    assert result["category"] == "code"
+
+
 @pytest.mark.parametrize(
     "payload",
     [

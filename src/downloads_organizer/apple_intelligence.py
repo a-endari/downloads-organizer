@@ -20,6 +20,32 @@ class AppleIntelligenceError(RuntimeError):
     """A safe, user-facing Apple Intelligence failure."""
 
 
+def _normalize_category(value: str, categories: list[str]) -> str | None:
+    """Map common display labels to configured keys without guessing unknown keys."""
+    normalized = " ".join(value.casefold().replace("_", " ").replace("-", " ").split())
+    for category in categories:
+        if normalized == category.casefold():
+            return category
+
+    aliases = {
+        "documents": "document",
+        "pictures": "picture",
+        "images": "picture",
+        "photos": "picture",
+        "music": "audio",
+        "compressed": "archive",
+        "archives": "archive",
+        "code files": "code",
+        "source code": "code",
+        "programs": "program",
+        "applications": "program",
+        "ebooks": "ebook",
+        "other files": "other",
+    }
+    candidate = aliases.get(normalized, normalized)
+    return next((category for category in categories if category.casefold() == candidate), None)
+
+
 def _helper_candidates() -> list[Path]:
     project_root = Path(__file__).resolve().parents[2]
     package_dir = project_root / "native" / "dlo-foundation-model"
@@ -101,8 +127,12 @@ def suggest_file_action(
     category = response.get("category")
     proposed_name = response.get("proposed_name")
     confidence = response.get("confidence")
-    if not isinstance(category, str) or category not in categories:
+    if not isinstance(category, str):
         raise AppleIntelligenceError("Apple Intelligence returned an invalid category")
+    normalized_category = _normalize_category(category, categories)
+    if normalized_category is None:
+        raise AppleIntelligenceError("Apple Intelligence returned an invalid category")
+    response["category"] = normalized_category
     if not isinstance(proposed_name, str) or not proposed_name.strip():
         raise AppleIntelligenceError("Apple Intelligence returned an invalid filename")
     if not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
