@@ -22,8 +22,13 @@ class CustomBuildHook(BuildHookInterface):
             build_data["pure_python"] = True
             return
 
-        if platform.system() != "Darwin" or platform.machine() not in {"arm64", "aarch64"}:
-            raise RuntimeError("DLO_BUILD_NATIVE=1 requires an Apple Silicon macOS runner")
+        if platform.system() != "Darwin" or platform.machine() not in {
+            "arm64",
+            "aarch64",
+        }:
+            raise RuntimeError(
+                "DLO_BUILD_NATIVE=1 requires an Apple Silicon macOS runner"
+            )
         if _macos_major() < 26:
             raise RuntimeError("DLO_BUILD_NATIVE=1 requires macOS 26 or later")
 
@@ -47,5 +52,7 @@ class CustomBuildHook(BuildHookInterface):
 
 
 def _macos_major() -> int:
-    result = subprocess.run(["sw_vers", "-productVersion"], capture_output=True, text=True, check=True)
+    result = subprocess.run(
+        ["sw_vers", "-productVersion"], capture_output=True, text=True, check=True
+    )
     return int(result.stdout.strip().split(".", 1)[0])
