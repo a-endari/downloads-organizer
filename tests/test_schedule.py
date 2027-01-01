@@ -34,16 +34,22 @@ def test_unknown_mode_rejected() -> None:
         ScheduleSpec(mode="hourly").validate()
 
 
-def test_organize_argv_includes_directory_and_clean_empty() -> None:
+def test_organize_argv_includes_directory_and_clean_empty(
+    tmp_path: Path,
+) -> None:
+    directory = tmp_path / "downloads"
+
     spec = ScheduleSpec(
         mode="daily",
         time="09:00",
-        directory=Path("/tmp/downloads"),
+        directory=directory,
         clean_empty=True,
     )
+
     argv = _organize_argv(spec)
+
     assert "organize" in argv
-    assert "/tmp/downloads" in argv
+    assert str(directory) in argv
     assert "--clean-empty" in argv
 
 
